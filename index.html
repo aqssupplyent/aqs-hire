@@ -714,9 +714,9 @@ function custSelect(F,editable){
    <div class="custhint" id="f-cust-hint">${typed?`Pelanggan baharu: akan didaftarkan bila Simpan`:""}</div>`;
 }
 const TIME_OPTS=(()=>{const o=[];for(let h=5;h<24;h++)for(const m of [0,15,30,45]){const ap=h>=12?"PM":"AM",hh=h%12||12;o.push(hh+":"+String(m).padStart(2,"0")+" "+ap)}return o})();
+const fmtAP=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");if(!m)return"";let h=+m[1];const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+m[2]+" "+ap};
 function timeFld(F,editable){const v=String(F.data.time||"");if(!editable)return `<div class="fld"><label>Masa</label><div class="ro">${esc(v||"—")}</div></div>`;
-  const norm=x=>x.replace(/\s+/g,"").toUpperCase(),hit=TIME_OPTS.find(o=>norm(o)===norm(v));
-  return `<div class="fld"><label for="f-time">Masa</label><select id="f-time" data-f="time"><option value="">— pilih masa —</option>${v&&!hit?`<option selected>${esc(v)}</option>`:""}${TIME_OPTS.map(o=>`<option ${hit===o?"selected":""}>${o}</option>`).join("")}</select></div>`}
+  return `<div class="fld"><label for="f-time">Masa</label><input id="f-time" type="time" data-tm="1" step="300" value="${esc(to24(v))}"></div>`}
 function fld(label,key,F,editable,type,extra){
   const v=F.data[key];const id="f-"+key;
   if(!editable)return `<div class="fld"><label>${label}</label><div class="ro ${type==="date"?"num":""}">${esc(type==="date"?dmy(v):(v||"—"))}</div></div>`;
@@ -1008,6 +1008,7 @@ document.addEventListener("input",e=>{
   if(t.dataset.di&&DOF){DOF.D.items[+t.dataset.di][t.dataset.dk]=t.value;if(t.tagName==="TEXTAREA")growTA(t);return}
   if(t.dataset.q){S.q[t.dataset.q]=t.value;const pos=t.selectionStart;render();const el=document.getElementById("q-"+t.dataset.q);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(_){}}return}
   if(!form)return;
+  if(t.dataset.tm){form.data.time=fmtAP(t.value);markDirty();return}
   if(t.dataset.cust){const v=t.value.trim(),hit=S.customers.find(c=>String(c.name).trim().toLowerCase()===v.toLowerCase());
     if(hit){form.data.customerId=hit.id;form.data.customerName=""}else{form.data.customerId="";form.data.customerName=v.toUpperCase()}
     const h=document.getElementById("f-cust-hint");if(h)h.textContent=!hit&&v?"Pelanggan baharu: akan didaftarkan bila Simpan":"";markDirty();return}
@@ -1028,6 +1029,7 @@ document.addEventListener("change",e=>{
   if(!form)return;
   if(t.id==="f-logo"&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);form.data.logo=c.toDataURL("image/png");form.dirty=true;render()};im.onerror=()=>toast("Fail itu bukan gambar yang sah.");im.src=fr.result};fr.readAsDataURL(t.files[0]);return}
   if(t.dataset.lf==="assetId"){const l=form.data.lines[+t.dataset.l];l.assetId=t.value;form.dirty=true;const a=byId("assets",t.value);if(a){l.desc=buildDesc(a,lineContext(),l.desc);l.unit=a.unit||l.unit;if(form.kind==="invoice")l.rate=n(a.rate)}render();return}
+  if(t.dataset.tm&&form.kind==="job"){if(syncNote(form.data)){form.dirty=true;render()}return}
   if(form.kind==="job"&&["load","time","supervisor"].includes(t.dataset.f)){if(syncNote(form.data)){form.dirty=true;render()}return}
   if(form.kind==="job"&&["pickup","dropoff"].includes(t.dataset.f)){if(syncRoutes(form.data)){form.dirty=true;render()}return}
   if(form.kind==="job"&&t.dataset.f==="fleet"){if(t.value==="vendor"){form.data.driverId=""}form.dirty=true;render();return}
@@ -1991,14 +1993,14 @@ ACT.drvjob=()=>{const dv=drivers().find(x=>x.id===curDriverId());if(!dv){toast("
    <div class="fld"><label for="dj-price">Harga Tawaran (RM)</label><input id="dj-price" type="number" inputmode="decimal" step="0.01" min="0" placeholder="cth. 1200"></div>
    ${f("dj-site","Projek / Tapak","cth. MINI PPU JEMENTAH")}${f("dj-po","No. PO / Rujukan","PO pelanggan")}${f("dj-load","Load / Muatan","cth. 3 DRUM CABLES 3C X 500")}
    ${f("dj-pickup","Pickup","Lokasi ambil")}${f("dj-dropoff","Dropoff","Lokasi hantar")}${f("dj-sv","SV Tapak / PIC","Nama & no. telefon")}
-   ${f("dj-start","Tarikh Mula","","date")}${f("dj-end","Tarikh Tamat","","date")}<div class="fld"><label for="dj-time">Masa</label><select id="dj-time"><option value="">— pilih masa —</option>${TIME_OPTS.map(o=>`<option>${o}</option>`).join("")}</select></div>`,"Hantar kepada Admin",async()=>{
+   ${f("dj-start","Tarikh Mula","","date")}${f("dj-end","Tarikh Tamat","","date")}<div class="fld"><label for="dj-time">Masa</label><input id="dj-time" type="time" step="300"></div>`,"Hantar kepada Admin",async()=>{
     const v=id=>($("#"+id).value||"").trim();const cn=v("dj-cust");
     if(!cn){toast("Isi nama pelanggan.");return false}
     const price=n(v("dj-price"));if(!(price>0)){toast("Isi harga tawaran.");return false}
     if(!v("dj-pickup")&&!v("dj-dropoff")&&!v("dj-site")){toast("Isi projek atau lokasi pickup / dropoff.");return false}
     const st=validDate(v("dj-start"))?v("dj-start"):todayISO();
     const cu=S.customers.find(c=>String(c.name).trim().toLowerCase()===cn.toLowerCase());
-    const d={no:nextNo(DRV_PREFIX,S.jobs,st),customerId:cu?cu.id:"",customerName:cu?"":cn.toUpperCase(),site:v("dj-site"),po:v("dj-po"),load:v("dj-load"),pickup:v("dj-pickup"),dropoff:v("dj-dropoff"),supervisor:v("dj-sv"),time:v("dj-time"),
+    const d={no:nextNo(DRV_PREFIX,S.jobs,st),customerId:cu?cu.id:"",customerName:cu?"":cn.toUpperCase(),site:v("dj-site"),po:v("dj-po"),load:v("dj-load"),pickup:v("dj-pickup"),dropoff:v("dj-dropoff"),supervisor:v("dj-sv"),time:fmtAP(v("dj-time")),
       startDate:st,endDate:validDate(v("dj-end"))?v("dj-end"):"",fleet:"own",driverId:"",vehicle:"",operator:"",status:"draft",source:"driver",requestedBy:dv.id,requestedByName:dv.name+(dv.plate?" ("+dv.plate+")":""),requestNew:true,offerPrice:price,lines:[blankLine()],notes:"",
       log:[logEntry("Job dihantar oleh pemandu "+dv.name+(dv.plate?" ("+dv.plate+")":"")+" untuk tindakan admin")],createdAt:new Date().toISOString()};
     try{syncRoutes(d)}catch(e){}try{syncNote(d)}catch(e){}
