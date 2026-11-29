@@ -477,6 +477,7 @@ const EN_RX=[[/^(\d+) tamat$/,"$1 expired"],[/^(\d+) hampir tamat$/,"$1 expiring
 [/^(.+) sudah ada dalam sistem\.$/,"$1 is already in the system."],[/^(.+) sudah ada\.$/,"$1 already exists."],[/^Padam (.+)\?$/,"Delete $1?"],[/^Buang Pemandu (.*)\?$/,"Remove driver $1?"],[/^Buang (.+)\?$/,"Remove $1?"],
 [/^(.+) dikemas kini$/,"$1 updated"],[/^(.+) ditambah$/,"$1 added"],
 [/^Rekod kerja dicipta$/,"Work record created"],[/^Butiran dikemas kini$/,"Details updated"],[/^Invois draf dicipta$/,"Draft invoice created"],[/^Rekod kerja contoh dicipta$/,"Sample work record created"],[/^Invois contoh dicipta$/,"Sample invoice created"]];
+EN_RX.push([/^Anda ada (\d+) job aktif di (.+)$/,"You have $1 active job(s) at $2"],[/^Buka (.+)$/,"Open $1"]);
 EN_RX.push([/^Lihat Invois (.+)$/,"View Invoice $1"]);
 EN_RX.push([/^(.+) sahaja$/,"$1 only"]);
 EN_RX.push([/^(\S+-[B-Z](?:, \S+-[B-Z])*) dicipta$/,"$1 created"],[/^Disalin daripada (\S+) \(kenderaan tambahan\)$/,"Copied from $1 (extra vehicle)"]);
@@ -1612,7 +1613,7 @@ VIEWS.tugasan=()=>{
     <h3>${esc(jobCust(j))}</h3><dl>${dlRow("Tarikh",dmy(j.startDate)+(j.time?" · "+j.time:""))}${dlRow("Projek",j.site)}${dlRow("Pickup",j.pickup)}${dlRow("Dropoff",j.dropoff)}${dlRow("Kenderaan",j.vehicle)}${dlRow("SV Tapak",j.supervisor)}${dlRow("Kerja",jobItems(j))}${dlRow("Load",j.load)}${j.notes?dlRow("Catatan",j.notes):""}</dl>
     <div class="tact">${j.status==="confirmed"?`<button class="btn pri" data-act="accept" data-id="${j.id}">Terima Job</button>`:""}${j.status==="ongoing"&&!(j.do&&j.do.status==="signed")?`<button class="btn pri" data-act="dofill" data-id="${j.id}">Isi DO &amp; Tandatangan</button>${S.isDriver&&!S.vendorToken?`<button class="btn" data-act="picprep" data-id="${j.id}">Hantar Pautan ke PIC</button>`:""}`:""}${j.do&&j.do.status==="signed"?`<button class="btn" data-act="doprint" data-id="${j.id}">Lihat DO ${esc(j.do.no)}</button>${S.isDriver&&j.fleet!=="vendor"&&!notMine(j)?`<button class="btn" data-act="doadd" data-id="${j.id}">+ Tambah Barang DO</button>`:""}`:""}</div></article>`;
   const cp=crumb([["Tugasan Saya"]])+(S.isDriver?`<div class="right"><span style="font-weight:600">${esc(driverName(curDriverId()))}${(()=>{const x=drivers().find(y=>y.id===curDriverId());return x&&x.plate?" · "+esc(x.plate):""})()}</span>${boundDriver()?"":`<button class="btn sm" data-act="switchdrv">Tukar Pemandu</button>`}</div>`:"");
-  let main=pushBanner()+`<div class="sheet-head" style="margin-bottom:10px"><h2 class="sec" style="margin:0">Job Aktif</h2>${S.isDriver&&curDriverId()?`<div class="rowacts"><button class="btn" data-act="claimnew">+ Hantar Resit</button><button class="btn pri" data-act="drvjob">+ Hantar Job Baharu</button></div>`:""}</div>`;
+  let main=pushBanner()+otherJobsHTML()+`<div class="sheet-head" style="margin-bottom:10px"><h2 class="sec" style="margin:0">Job Aktif</h2>${S.isDriver&&curDriverId()?`<div class="rowacts"><button class="btn" data-act="claimnew">+ Hantar Resit</button><button class="btn pri" data-act="drvjob">+ Hantar Job Baharu</button></div>`:""}</div>`;
   main+=act.length?`<div class="tgrid">${act.map(card).join("")}</div>`:emptyBox("Tiada Job Buat Masa Ini","Job yang admin tetapkan kepada anda akan muncul di sini. Tarik ke bawah atau muat semula untuk semak.");
   const reqs=S.isDriver?S.jobs.filter(j=>j.source==="driver"&&j.requestedBy===curDriverId()&&j.status==="draft").sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")):[];
   if(reqs.length)main+=`<h2 class="sec" style="margin-top:20px">Dihantar, Menunggu Admin</h2><div class="tgrid">${reqs.map(j=>`<article class="tcard"><div class="th"><span class="mono">${esc(j.no)}</span><span class="pill p-amber">Menunggu Admin</span></div><h3>${esc(jobCust(j))}</h3><dl>${dlRow("Harga Tawaran",n(j.offerPrice)?RM(j.offerPrice):"")}${dlRow("Tarikh",dmy(j.startDate)+(j.time?" · "+j.time:""))}${dlRow("Projek",j.site)}${dlRow("Pickup",j.pickup)}${dlRow("Dropoff",j.dropoff)}${dlRow("Load",j.load)}</dl></article>`).join("")}</div>`;
@@ -1751,6 +1752,15 @@ const costCounts=c=>!c.status||c.status==="approved";
 S.myClaims={rows:null,loading:false};
 async function loadMyClaims(){const M=S.myClaims;if(M.loading||!S.sb)return;M.loading=true;
   try{let q=S.sb.from("costs").select("id,data");if(S.org)q=q.eq("org",S.org);const{data,error}=await q;M.rows=error?[]:(data||[]).map(r=>Object.assign({},r.data,{id:r.id})).filter(c=>String(c.byEmail||"").toLowerCase()===String(S.userName).toLowerCase())}catch(e){M.rows=[]}M.loading=false;render()}
+S.otherJobs={loaded:false,list:[]};
+async function loadOtherJobs(){const O=S.otherJobs;if(O.loading||O.loaded||!S.sb||!S.org)return;O.loading=true;
+  try{const me=drivers().find(x=>x.id===curDriverId());const key=me?plateKey(me.name):"";const plate=me&&me.plate?normPlate(me.plate):"";const out=[];
+    for(const o of (S.orgs||[]).filter(x=>x.id!==S.org)){const [cf,jb]=await Promise.all([S.sb.from("config").select("data").eq("org",o.id).eq("id","company").maybeSingle(),S.sb.from("jobs").select("id,data").eq("org",o.id)]);
+      const drs=(cf.data&&cf.data.data&&cf.data.data.drivers)||[];const d=drs.find(x=>(key&&plateKey(x.name)===key)||(plate&&x.plate&&normPlate(x.plate)===plate));if(!d)continue;
+      const n2=(jb.data||[]).filter(r=>r.data&&r.data.driverId===d.id&&(r.data.status==="confirmed"||r.data.status==="ongoing")).length;if(n2)out.push({id:o.id,name:o.name,n:n2})}
+    O.list=out}catch(e){}O.loading=false;O.loaded=true;render()}
+function otherJobsHTML(){if(!S.isDriver||!S.orgs||S.orgs.length<2)return"";if(!S.otherJobs.loaded)loadOtherJobs();
+  return S.otherJobs.list.map(o=>`<div class="reqbox"><b>Anda ada ${o.n} job aktif di ${esc(o.name)}</b> <button class="btn sm pri" data-act="pickorg" data-id="${esc(o.id)}">Buka ${esc(o.name)}</button></div>`).join("")}
 function myClaimsHTML(){const M=S.myClaims;if(!M.rows&&!M.loading)loadMyClaims();const L=(M.rows||[]).slice().sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).slice(0,8);if(!L.length)return"";
   return `<h2 class="sec" style="margin-top:20px">Tuntutan Kos Saya</h2><div class="tbl-wrap"><table><thead><tr><th>Tarikh</th><th>Kategori</th><th class="r">Jumlah</th><th>Status</th></tr></thead><tbody>${L.map(c=>`<tr><td class="num">${dmy(c.date)}</td><td>${esc(costCat(c.cat))}${c.desc?`<br><small style="color:var(--muted)">${esc(c.desc)}</small>`:""}</td><td class="r num">${RM(c.amount)}</td><td>${pill(CLAIM_ST[c.status]||CLAIM_ST.pending)}${c.status==="rejected"&&c.rejectNote?`<br><small style="color:var(--muted)">${esc(c.rejectNote)}</small>`:""}</td></tr>`).join("")}</tbody></table></div>`}
 ACT.claimnew=()=>{const dv=drivers().find(x=>x.id===curDriverId());if(!dv){toast("Pilih nama anda dahulu.");return}
@@ -2634,7 +2644,7 @@ async function start(session){try{markBoot()}catch(e){}
   loadOrgLogo();
   if(S.orgName)applyBrand();
   if(S.orgs&&S.orgs.length>1)$("#who").insertAdjacentHTML("afterbegin",`<button data-act="switchorg" title="Tukar Syarikat" aria-label="Tukar Syarikat"><span aria-hidden="true">⇄</span><span class="lbl"> Tukar Syarikat</span></button>`);
-  if(S.isDriver){S.driverId=readDriverId();route.view="tugasan";route.id=null;S.loaded.add("invoices");$("#who").innerHTML=langBtn()+`<span class="em">${esc((S.me&&S.me.name)||S.userName)}</span><button data-act="logout">Log Keluar</button>`}
+  if(S.isDriver){S.driverId=readDriverId();route.view="tugasan";route.id=null;S.loaded.add("invoices");$("#who").innerHTML=(S.orgs&&S.orgs.length>1?`<button data-act="switchorg" title="Tukar Syarikat" aria-label="Tukar Syarikat"><span aria-hidden="true">⇄</span><span class="lbl"> Tukar Syarikat</span></button>`:"")+langBtn()+`<span class="em">${esc((S.me&&S.me.name)||S.userName)}</span><button data-act="logout">Log Keluar</button>`}
   render();
   const timer=setTimeout(()=>{if(!isLoaded()){S.offline=true;COLS.forEach(c=>S.loaded.add(c));render()}},10000);
   const onData=()=>{if(isLoaded())clearTimeout(timer);if(S.offline&&isLoaded())S.offline=false;
