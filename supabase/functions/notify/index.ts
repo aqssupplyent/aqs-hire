@@ -107,10 +107,11 @@ Deno.serve(async (req) => {
   let msg: any = null;
   if (body.action === "notify") {
     // Job baharu untuk pemandu
-    if (!j.driverId) return json({ sent: 0, reason: "no_driver" });
-    const d = drs.find((x) => x.id === j.driverId);
-    if (d && d.email) emails = [String(d.email).toLowerCase()];
-    else {
+    const ids = [...new Set([j.driverId].concat(Array.isArray(j.driverIds) ? j.driverIds : []).filter(Boolean))];
+    if (!ids.length) return json({ sent: 0, reason: "no_driver" });
+    const ds = ids.map((id) => drs.find((x) => x.id === id)).filter(Boolean);
+    emails = ds.filter((x) => x.email).map((x) => String(x.email).toLowerCase());
+    if (!emails.length) {
       const bound = new Set(drs.filter((x) => x.email).map((x) => String(x.email).toLowerCase()));
       const { data: m } = await admin.from("members").select("email").eq("org", org).eq("role", "driver");
       emails = (m || []).map((x) => String(x.email).toLowerCase()).filter((e) => !bound.has(e));
