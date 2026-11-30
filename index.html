@@ -588,6 +588,7 @@ function normCase(col,b){
   (CASE_UP[col]||[]).forEach(k=>{if(k in b)b[k]=up(b[k])});
   (CASE_LOW[col]||[]).forEach(k=>{if(typeof b[k]==="string")b[k]=b[k].trim().toLowerCase()});
   if(col==="jobs"&&b.do){const D=b.do;["lorryReg","customerPo","from","to"].forEach(k=>{if(k in D)D[k]=up(D[k])});(D.items||[]).forEach(it=>{it.desc=up(it.desc);it.qty=up(it.qty)});if(D.receiver)D.receiver.name=up(D.receiver.name);if(D.issuer)D.issuer.name=up(D.issuer.name)}
+  if(col==="jobs"&&b.doX)Object.values(b.doX).forEach(D=>{if(!D)return;["lorryReg","customerPo","from","to"].forEach(k=>{if(k in D)D[k]=up(D[k])});(D.items||[]).forEach(it=>{it.desc=up(it.desc);it.qty=up(it.qty)});if(D.receiver)D.receiver.name=up(D.receiver.name);if(D.issuer)D.issuer.name=up(D.issuer.name)});
   return b;
 }
 async function save(col,id,data){
@@ -649,7 +650,7 @@ VIEWS.utama=()=>{
   const open=posted.filter(x=>x.c.due>0.005);
   const over=open.filter(x=>x.c.pay==="overdue");
   let collected=0;S.invoices.forEach(i=>(i.payments||[]).forEach(p=>{if((p.date||"").slice(0,7)===ym)collected+=n(p.amount)}));
-  const doN=j=>j.do&&j.do.no?+String(j.do.no).replace(/\D/g,"")||Infinity:Infinity;
+  const doN=j=>doNum(firstDO(j))||Infinity;
   const toInvoice=S.jobs.filter(j=>(j.status==="done")&&!S.invoices.some(i=>i.jobId===j.id&&i.status!=="cancelled")).sort((a,b)=>doN(a)-doN(b)||(a.no||"").localeCompare(b.no||""));
   const cp=crumb([["Papan Pemuka"]])+`<div class="right"><button class="btn" data-act="jrpaste">Tampal Job Request</button><button class="btn pri" data-act="new" data-k="job">+ Rekod Kerja Baharu</button></div>`;
   let main=drvReqBanner();
@@ -669,7 +670,7 @@ VIEWS.utama=()=>{
   const overRows=open.sort((a,b)=>(a.i.dueDate||"").localeCompare(b.i.dueDate||"")).slice(0,8);
   main+=`<div class="grid2"><section><h2 class="sec">Invois Perlu Dikutip</h2>${overRows.length?`<div class="tbl-wrap"><table><thead><tr><th>No.</th><th>Pelanggan</th><th>Tarikh Akhir</th><th class="r">Baki</th><th>Status</th></tr></thead><tbody>${overRows.map(({i,c})=>`<tr class="click" data-act="open" data-v="invois" data-id="${i.id}"><td class="mono">${esc(i.no)}</td><td>${esc(custName(i.customerId))}</td><td class="num">${dmy(i.dueDate)}</td><td class="r num">${RM(c.due)}</td><td>${invPill(i)}</td></tr>`).join("")}</tbody></table></div>`:emptyBox("Tiada Baki Tertunggak","Semua invois yang disahkan sudah dibayar penuh.")}</section>
   <section><h2 class="sec">Kerja di Tapak Sekarang</h2>${active.length?`<div class="tbl-wrap"><table><thead><tr><th>No. Kerja</th><th>Pelanggan</th><th>Tapak</th><th>Mula</th></tr></thead><tbody>${active.map(j=>`<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="mono">${esc(j.no)}</td><td>${esc(jobCust(j))}</td><td>${esc(j.site||"—")}</td><td class="num">${dmy(j.startDate)}</td></tr>`).join("")}</tbody></table></div>`:emptyBox("Tiada Kerja Aktif","Kerja yang ditanda Sedang Berjalan akan muncul di sini.")}
-  ${toInvoice.length?`<h2 class="sec" style="margin-top:16px">Selesai, Belum Diinvois</h2><div class="tbl-wrap"><table><tbody>${toInvoice.map(j=>`<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="mono">${esc(j.no)}</td><td>${esc(jobCust(j))}</td><td>${j.do&&j.do.no?`<span class="pill p-ok">DO ${esc(j.do.no)}</span>`:`<span class="pill p-grey">Tiada DO</span>`}</td></tr>`).join("")}</tbody></table></div>`:""}
+  ${toInvoice.length?`<h2 class="sec" style="margin-top:16px">Selesai, Belum Diinvois</h2><div class="tbl-wrap"><table><tbody>${toInvoice.map(j=>`<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="mono">${esc(j.no)}</td><td>${esc(jobCust(j))}</td><td>${anyDO(j)?`<span class="pill p-ok">DO ${esc(doNos(j))}</span>`:`<span class="pill p-grey">Tiada DO</span>`}</td></tr>`).join("")}</tbody></table></div>`:""}
   </section></div>`;
   return{cp,main};
 };
@@ -770,10 +771,10 @@ function jobForm(){
     if(actInv.length)acts+=actInv.map(i=>`<button class="btn pri" data-act="open" data-v="invois" data-id="${i.id}">Lihat Invois ${esc(i.no||"Draf")}</button>`).join("");
     else if(["confirmed","ongoing","done"].includes(st))acts+=`<button class="btn ${st==="done"?"pri":""}" data-act="mkinv">Cipta Invois</button>`;
     if(st!=="cancelled"&&st!=="done")acts+=`<button class="btn warn" data-act="jobst" data-k="cancelled">Batal</button>`;
-    if((st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed"))acts+=`<button class="btn" data-act="dofill" data-id="${F.id}">Isi DO</button>`;
-    if(picOpen(d))acts+=`<button class="btn" data-act="picprep" data-id="${F.id}">Pautan PIC</button>`;
+    if(st==="confirmed"||st==="ongoing")doSlots(d).forEach(k=>{if(!isSigned(getDO(d,k)))acts+=`<button class="btn" data-act="dofill" data-id="${F.id}" data-s="${esc(k)}">Isi DO${multiDO(d)&&slotLabel(d,k)?" · "+esc(slotLabel(d,k)):""}</button>`});
+    doSlots(d).forEach(k=>{if(picOpen(d,k))acts+=`<button class="btn" data-act="picprep" data-id="${F.id}" data-s="${esc(k)}">Pautan PIC${multiDO(d)&&slotLabel(d,k)?" · "+esc(slotLabel(d,k)):""}</button>`});
     if(d.fleet==="vendor"&&(st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed"))acts+=`<button class="btn pri" data-act="vendorlink" data-id="${F.id}">Pautan DO Vendor</button>`;
-    if(d.do&&d.do.status==="signed")acts+=`<button class="btn" data-act="doprint" data-id="${F.id}">Cetak DO ${esc(d.do.no)}</button>${canEditDO()?`<button class="btn" data-act="doedit" data-id="${F.id}">Pinda DO</button>`:""}`;
+    allDOs(d).forEach(({k,D})=>{acts+=`<button class="btn" data-act="doprint" data-id="${F.id}" data-s="${esc(k)}">Cetak DO ${esc(D.no)}</button>${canEditDO()?`<button class="btn" data-act="doedit" data-id="${F.id}" data-s="${esc(k)}">Pinda DO ${multiDO(d)?esc(D.no):""}</button>`:""}`});
     if(st==="cancelled"||st==="done")acts+=`<button class="btn" data-act="jobst" data-k="draft">Tetap Semula ke Draf</button>`;
     if(moveTargets().length&&(!S.me||S.me.role==="admin"))acts+=`<button class="btn" data-act="jobmove">Pindah ke Syarikat Lain</button>`;
     if(st==="draft"||st==="cancelled")acts+=`<button class="btn warn" data-act="del" data-k="jobs">Padam</button>`;
@@ -803,7 +804,7 @@ function jobForm(){
       ${fld("Pemandu / Operator","operator",F,ed,"text",'placeholder="Nama & no. telefon"')}
     </div>
     </div>
-    ${d.doDrvAdded&&d.do&&!S.isDriver?`<div class="reqbox" style="margin-top:12px"><b>Pemandu telah tambah barang pada DO ${esc(d.do.no)}.</b> Semak DO${S.invoices.some(i=>i.jobId===F.id&&i.status!=="cancelled")?" dan kemas kini invois jika perlu":""}. <button class="btn sm" data-act="doackdrv">Faham</button></div>`:""}
+    ${d.doDrvAdded&&anyDO(d)&&!S.isDriver?`<div class="reqbox" style="margin-top:12px"><b>Pemandu telah tambah barang pada DO ${esc(doNos(d))}.</b> Semak DO${S.invoices.some(i=>i.jobId===F.id&&i.status!=="cancelled")?" dan kemas kini invois jika perlu":""}. <button class="btn sm" data-act="doackdrv">Faham</button></div>`:""}
     ${doSummary(d,F.id)}
     ${linesTable(F,ed)}
     <div class="notes"><label for="f-notes" style="font-weight:600;font-size:13px">Catatan / Syarat</label>${ed?`<textarea id="f-notes" data-f="notes" placeholder="Syarat sewaan, minyak ditanggung pelanggan, dll.">${esc(d.notes)}</textarea>`:`<p>${esc(d.notes||"—")}</p>`}</div>
@@ -1064,7 +1065,7 @@ document.addEventListener("change",e=>{
   if(form.kind==="job"&&["vendorName","vendorPlate","vendorDriver","vendorPhone"].includes(t.dataset.f)){const d=form.data;d.vehicle=[d.vendorName,d.vendorPlate].filter(Boolean).join(" / ").toUpperCase();d.operator=(String(d.vendorDriver||"").toUpperCase()+(d.vendorPhone?" ("+d.vendorPhone+")":"")).trim();form.dirty=true;render();return}
   if(t.dataset.f==="driverId"&&form.kind==="job"){const d=form.data,old=byId("jobs",form.id),prev=old?old.driverId:"";applyDriver(d,drivers().find(x=>x.id===t.value));if(Array.isArray(d.driverIds)){d.driverIds=d.driverIds.filter(x=>x&&x!==t.value)}if(d.driverIds&&d.driverIds.length)syncDrvText(d);
     if(!form.isNew){const ot=new Set(((old&&old.log)||[]).map(x=>x.t+"|"+x.msg));d.log=(d.log||[]).filter(x=>ot.has(x.t+"|"+x.msg)||!/^Pemandu ditukar: /.test(x.msg||""));if(prev!==t.value)d.log=d.log.concat(logEntry("Pemandu ditukar: "+(driverName(prev)||"—")+" → "+(driverName(t.value)||"—")));
-      if(prev!==t.value&&d.status==="ongoing"&&!(d.do&&d.do.status==="signed")){d.status="confirmed";d.acceptedAt="";d.acceptedBy=""}}
+      if(prev!==t.value&&d.status==="ongoing"&&!anyDO(d)){d.status="confirmed";d.acceptedAt="";d.acceptedBy=""}}
     form.dirty=true;render();return}
   if(t.dataset.cust&&form.kind==="invoice"){const j=byId("jobs",form.data.jobId);if(j&&j.customerId!==form.data.customerId){form.data.jobId="";render()}return}
   if(t.dataset.f==="customerId"&&form.kind==="invoice"){const j=byId("jobs",form.data.jobId);if(j&&j.customerId!==t.value)form.data.jobId="";render();return}
@@ -1121,7 +1122,7 @@ function payCalc(D,m,pct){
     const job=D.jobs.find(j=>j.org===v.org&&j.id===v.jobId);
     const cu=(D.customers.find(c=>c.org===v.org&&c.id===v.customerId)||{}).name||"";
     const route=job?[job.pickup,job.dropoff].filter(Boolean).join(" - "):"";
-    const base={org:v.org,orgName:orgName(v.org),invId:v.id,no:v.no||"",date:v.date,doNo:job&&job.do&&job.do.no||"",site:route||(job&&job.site)||cu||"—",customer:cu};
+    const base={org:v.org,orgName:orgName(v.org),invId:v.id,no:v.no||"",date:v.date,doNo:job?doNos(job):"",site:route||(job&&job.site)||cu||"—",customer:cu};
     if(job&&job.fleet==="vendor"){if(mine)vendor.push(Object.assign({},base,{amount:linesSum(v.lines)}));return}
     const shares={};let rest=0;
     (v.lines||[]).forEach(l=>{if(l.type==="note")return;const amt=lineTotal(l);if(!amt)return;
@@ -1399,10 +1400,15 @@ ACT.mkinv=async()=>{
   const inv={no:"",ref:j.po?j.po:"",jobId:form.id,customerId:j.customerId,date:todayISO(),dueDate:addDays(todayISO(),C.terms??15),status:"draft",taxRate:0,lines:clone(j.lines).map(l=>{if(l.type!=="note"){const a=byId("assets",l.assetId);l.rate=a?n(a.rate):n(l.rate)}return l}),payments:[],notes:"",log:[logEntry("Invois draf dicipta daripada "+j.no)],createdAt:new Date().toISOString()};
   if(n(j.offerPrice)>0){const l=inv.lines.find(x=>x.type!=="note");if(l){const k=n(l.qty)*n(l.dur)||1;if(!n(l.qty))l.qty=1;if(!n(l.dur))l.dur=1;l.rate=Math.round(n(j.offerPrice)/k*100)/100}}
   if(j.example)inv.example=true;
-  if(j.do&&j.do.status==="signed"){const D=j.do;inv.ref="DO : "+D.no;inv.lines=inv.lines.filter(l=>l.type!=="note");
-    const load=(D.items||[]).map(it=>it.desc+(it.qty?" ("+it.qty+")":"")).join(", ");
-    const t=[D.timeFrom,D.timeTo].filter(Boolean).map(fmt12).join(" - ");
-    inv.lines.push({type:"note",desc:[load?"Load : "+load:"",t?"Time : "+t:"",D.receiver&&D.receiver.name?"Pic : "+D.receiver.name:""].filter(Boolean).join("\n")})}
+  const DOs=allDOs(j);
+  if(DOs.length){inv.ref="DO : "+DOs.map(x=>x.D.no).join(", ");inv.lines=inv.lines.filter(l=>l.type!=="note");const many=DOs.length>1;
+    const noteOf=D=>{const load=(D.items||[]).map(it=>it.desc+(it.qty?" ("+it.qty+")":"")).join(", ");const t=[D.timeFrom,D.timeTo].filter(Boolean).map(fmt12).join(" - ");
+      return{type:"note",desc:[many?"DO : "+D.no+(D.lorryReg?" ("+D.lorryReg+")":""):"",load?"Load : "+load:"",t?"Time : "+t:"",D.receiver&&D.receiver.name?"Pic : "+D.receiver.name:""].filter(Boolean).join("\n")}};
+    if(!many)inv.lines.push(noteOf(DOs[0].D));
+    else{const used=new Set(),tail=[];DOs.forEach(({D})=>{const P=normPlate(D.lorryReg||"");let at=-1;
+        if(P)inv.lines.forEach((l,i)=>{if(at<0&&l.type!=="note"&&!used.has(i)){const a=byId("assets",l.assetId);if((a&&a.plate&&normPlate(a.plate)===P)||normPlate(String(l.desc||"")).includes(P))at=i}});
+        if(at>=0){used.add(at);inv.lines[at]._doNote=noteOf(D)}else tail.push(noteOf(D))});
+      const out=[];inv.lines.forEach(l=>{const nt=l._doNote;delete l._doNote;out.push(l);if(nt)out.push(nt)});inv.lines=out.concat(tail)}}
   const doIt=async()=>{try{await save("invoices",id,inv);const jd=clone(j);jd.log=(jd.log||[]).concat(logEntry("Invois draf dicipta"));await save("jobs",form.id,jd);go("invois",id);toast("Invois draf dicipta")}catch(e){}};
   if(already)modal("Kerja Ini Sudah Ada Invois",`<p>${already} invois aktif sudah dicipta untuk ${esc(j.no)}. Cipta invois lain (cth. untuk bil bulanan atau bil tambahan)?</p>`,"Cipta Juga",doIt);else doIt();
 };
@@ -1638,11 +1644,12 @@ VIEWS.tugasan=()=>{
   let mine=S.jobs.filter(j=>!S.isDriver||(jobDrvIds(j).length?isMyJob(j,curDriverId()):String(j.driverEmail||"").toLowerCase()===me));
   if(S.isDriver&&S.orgs&&S.orgs.length>1){loadOtherJobs();mine=mine.concat(S.otherJobs.list)}
   if(S.isDriver&&isLoaded())syncBadge(mine.filter(j=>j.status==="confirmed").length);
-  const act=mine.filter(j=>j.status==="confirmed"||j.status==="ongoing").sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
-  const done=mine.filter(j=>j.do&&j.do.status==="signed").sort((a,b)=>(b.do.submittedAt||"").localeCompare(a.do.submittedAt||"")).slice(0,10);
+  const myK=j=>slotFor(j,j._drv||curDriverId()),myDO=j=>getDO(j,myK(j));
+  const act=mine.filter(j=>(j.status==="confirmed"||j.status==="ongoing")&&!isSigned(myDO(j))).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
+  const done=mine.filter(j=>isSigned(myDO(j))).sort((a,b)=>(myDO(b).submittedAt||"").localeCompare(myDO(a).submittedAt||"")).slice(0,10);
   const card0=j=>`<article class="tcard"><div class="th"><span class="mono">${esc(j.no)}</span>${pill(JOB_ST[j.status]||JOB_ST.draft)}</div>${orgTag(j)}${j.source==="driver"?`<small class="srcdrv">Job sendiri</small>`:""}
     <h3>${esc(j._cust||jobCust(j))}</h3><dl>${dlRow("Tarikh",dmy(j.startDate)+(j.time?" · "+j.time:""))}${dlRow("Projek",j.site)}${dlRow("Pickup",j.pickup)}${dlRow("Dropoff",j.dropoff)}${dlRow("Kenderaan",j.vehicle)}${dlRow("SV Tapak",j.supervisor)}${dlRow("Kerja",jobItems(j))}${dlRow("Load",j.load)}${j.notes?dlRow("Catatan",j.notes):""}</dl>
-    <div class="tact">${j.status==="confirmed"?`<button class="btn pri" data-act="accept" data-id="${j.id}">Terima Job</button>`:""}${j.status==="ongoing"&&!(j.do&&j.do.status==="signed")?`<button class="btn pri" data-act="dofill" data-id="${j.id}">Isi DO &amp; Tandatangan</button>${S.isDriver&&!S.vendorToken?`<button class="btn" data-act="picprep" data-id="${j.id}">Hantar Pautan ke PIC</button>`:""}`:""}${j.do&&j.do.status==="signed"?`<button class="btn" data-act="doprint" data-id="${j.id}">Lihat DO ${esc(j.do.no)}</button>${S.isDriver&&j.fleet!=="vendor"&&!notMine(j)?`<button class="btn" data-act="doadd" data-id="${j.id}">+ Tambah Barang DO</button>`:""}`:""}</div></article>`;
+    <div class="tact">${j.status==="confirmed"?`<button class="btn pri" data-act="accept" data-id="${j.id}">Terima Job</button>`:""}${j.status==="ongoing"&&!isSigned(myDO(j))?`<button class="btn pri" data-act="dofill" data-id="${j.id}">Isi DO &amp; Tandatangan</button>${S.isDriver&&!S.vendorToken?`<button class="btn" data-act="picprep" data-id="${j.id}">Hantar Pautan ke PIC</button>`:""}`:""}${isSigned(myDO(j))?`<button class="btn" data-act="doprint" data-id="${j.id}">Lihat DO ${esc(myDO(j).no)}</button>${S.isDriver&&j.fleet!=="vendor"&&!notMine(j)?`<button class="btn" data-act="doadd" data-id="${j.id}">+ Tambah Barang DO</button>`:""}`:""}</div></article>`;
   const card=j=>{const h=card0(j);return j._org?h.replace(/data-act="(\w+)" data-id="([^"]+)"/g,(m,k,id)=>`data-act="xorg" data-k="${k}" data-org="${esc(j._org)}" data-id="${id}"`):h};
   const cp=crumb([["Tugasan Saya"]])+(S.isDriver?`<div class="right"><span style="font-weight:600">${esc(driverName(curDriverId()))}${(()=>{const x=drivers().find(y=>y.id===curDriverId());return x&&x.plate?" · "+esc(x.plate):""})()}</span>${boundDriver()?"":`<button class="btn sm" data-act="switchdrv">Tukar Pemandu</button>`}</div>`:"");
   let main=pushBanner()+`<div class="sheet-head" style="margin-bottom:10px"><h2 class="sec" style="margin:0">Job Aktif</h2>${S.isDriver&&curDriverId()?`<div class="rowacts"><button class="btn" data-act="claimnew">+ Hantar Resit</button><button class="btn pri" data-act="drvjob">+ Hantar Job Baharu</button></div>`:""}</div>`;
@@ -1790,7 +1797,7 @@ async function loadOtherJobs(force){const O=S.otherJobs;if(O.loading||!S.sb||!S.
   try{const me=drivers().find(x=>x.id===curDriverId());const key=me?plateKey(me.name):"";const plate=me&&me.plate?normPlate(me.plate):"";const out=[];
     for(const o of (S.orgs||[]).filter(x=>x.id!==S.org)){const [cf,jb,cu]=await Promise.all([S.sb.from("config").select("data").eq("org",o.id).eq("id","company").maybeSingle(),S.sb.from("jobs").select("id,data").eq("org",o.id),S.sb.from("customers").select("id,data").eq("org",o.id)]);
       const drs=(cf.data&&cf.data.data&&cf.data.data.drivers)||[];const d=drs.find(x=>(key&&plateKey(x.name)===key)||(plate&&x.plate&&normPlate(x.plate)===plate));if(!d)continue;
-      (jb.data||[]).forEach(r=>{const j=r.data||{};if(!isMyJob(j,d.id))return;const c=(cu.data||[]).find(x=>x.id===j.customerId);out.push(Object.assign({},j,{id:r.id,_org:o.id,_orgName:o.name,_cust:(c&&c.data&&c.data.name)||j.customerName||"—"}))})}
+      (jb.data||[]).forEach(r=>{const j=r.data||{};if(!isMyJob(j,d.id))return;const c=(cu.data||[]).find(x=>x.id===j.customerId);out.push(Object.assign({},j,{id:r.id,_org:o.id,_orgName:o.name,_drv:d.id,_cust:(c&&c.data&&c.data.name)||j.customerName||"—"}))})}
     O.list=out;O.at=Date.now()}catch(e){}O.loading=false;O.loaded=true;render()}
 function orgTag(j){if(!S.isDriver||!S.orgs||S.orgs.length<2)return"";const nm=j._orgName||S.orgName||"";return `<small class="orgtag ${j._org&&j._org!=="aqs"||(!j._org&&S.org!=="aqs")?"navy":""}">${esc(nm)}</small>`}
 ACT.xorg=d=>{try{sessionStorage.setItem("aqs-pending",JSON.stringify({org:d.org,id:d.id,k:d.k}))}catch(e){}try{localStorage.setItem("aqs-org",d.org)}catch(e){}location.reload()};
@@ -1845,7 +1852,7 @@ ACT.jobsplit=()=>{if(!form||form.kind!=="job")return;if(form.dirty){toast("Simpa
     for(let c=66;nos.length<k&&c<=90;c++){const no=base+"-"+String.fromCharCode(c);if(!used.has(no))nos.push(no)}
     const clear={driverId:"",vehicle:"",operator:"",vendorPlate:"",vendorDriver:"",vendorPhone:"",acceptedAt:"",acceptedBy:"",requestNew:false};
     for(let i=0;i<nos.length;i++){const nd=Object.assign(clone(d),clear,{no:nos[i],status:d.status==="ongoing"||d.status==="done"?"confirmed":d.status,endDate:"",createdAt:new Date().toISOString(),log:[logEntry("Disalin daripada "+d.no+" (kenderaan tambahan)")]});
-      delete nd.id;delete nd.do;delete nd.doDraft;delete nd.doDrvAdded;if(split)nd.lines=(nd.lines||[]).map(l=>l===undefined?l:(l.type!=="note"&&n(l.qty)>1?Object.assign({},l,{qty:1}):l));
+      delete nd.id;delete nd.do;delete nd.doX;delete nd.doDraft;delete nd.doDraftX;delete nd.doDrvAdded;if(split)nd.lines=(nd.lines||[]).map(l=>l===undefined?l:(l.type!=="note"&&n(l.qty)>1?Object.assign({},l,{qty:1}):l));
       nd.lines=(nd.lines||[]).map(l=>{if(l.type==="note")return l;const L=Object.assign({},l);L.desc=String(L.desc||"").replace(/\s*\((?:[A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/,"");if(L.assetId){const a=byId("assets",L.assetId);if(a&&a.plate)L.assetId=""}return L});
       try{await save("jobs",newId("jobs"),nd)}catch(e){return false}}
     if(split){const left=Math.max(1,q-nos.length);try{await commit("jobs",{lines:(d.lines||[]).map(l=>l===ln?Object.assign({},l,{qty:left}):l)},"Kuantiti dibahagi: "+nos.length+" job kenderaan tambahan ("+nos.join(", ")+")")}catch(e){}}
@@ -1888,9 +1895,9 @@ async function buildReport(m,scope){
   const open=posted.map(v=>({v,c:invCalc(v)})).filter(x=>x.c.due>0.005);
   const age=x=>x.v.dueDate?Math.round((new Date(today+"T00:00:00")-new Date(x.v.dueDate+"T00:00:00"))/864e5):0;
   const overdue=open.filter(x=>age(x)>0);
-  const doneM=D.jobs.filter(j=>j.status==="done"&&inM(j.endDate||(j.do&&j.do.date)));
-  const doM=D.jobs.filter(j=>j.do&&j.do.status==="signed"&&inM(j.do.date));
-  const notInv=D.jobs.filter(j=>j.status==="done"&&!D.inv.some(v=>v.org===j.org&&v.jobId===j.id&&v.status!=="cancelled")).sort((a,b)=>(+String((a.do||{}).no||"").replace(/\D/g,"")||1e9)-(+String((b.do||{}).no||"").replace(/\D/g,"")||1e9));
+  const doneM=D.jobs.filter(j=>j.status==="done"&&inM(j.endDate||(firstDO(j)||{}).date));
+  const doM=[].concat(...D.jobs.map(j=>allDOs(j).filter(x=>inM(x.D.date)).map(x=>Object.assign({},j,{do:x.D}))));
+  const notInv=D.jobs.filter(j=>j.status==="done"&&!D.inv.some(v=>v.org===j.org&&v.jobId===j.id&&v.status!=="cancelled")).sort((a,b)=>(doNum(firstDO(a))||1e9)-(doNum(firstDO(b))||1e9));
   // jualan ikut lori
   const veh={};const V=p=>veh[p]=veh[p]||{sales:0,jobs:new Set(),cost:0,pay:0,drivers:new Set()};
   posted.filter(v=>String(v.date||"").startsWith(m)).forEach(v=>{const job=D.jobs.find(j=>j.org===v.org&&j.id===v.jobId);const drs=drsOf(v.org);
@@ -1946,7 +1953,7 @@ async function buildReport(m,scope){
    ${open.length?open.sort((a,b)=>(a.v.dueDate||"").localeCompare(b.v.dueDate||"")).slice(0,14).map(x=>{const a=age(x);return`<tr><td>${esc(x.v.no||"")}</td>${multi?`<td>${esc(orgName(x.v.org))}</td>`:""}<td>${dmy(x.v.date)}</td><td>${esc(custOf(x.v))}</td><td>${dmy(x.v.dueDate)}</td><td class="r">${f(x.c.due)}</td><td>${a>0?`<span class="pill bad">Lewat ${a} hari</span>`:`<span class="pill warn">Belum dibayar</span>`}</td></tr>`}).join(""):empty(multi?7:6,"Semua invois sudah dibayar.")}
    ${open.length>14?`<tr><td colspan="${multi?7:6}" style="color:#8a959c">+ ${open.length-14} invois lagi</td></tr>`:""}</tbody></table>
   <h2>Job selesai belum diinvois</h2><table><thead><tr><th>No. Job</th><th>No. DO</th><th>Tarikh</th><th>Pelanggan</th><th>Lori</th></tr></thead><tbody>
-   ${notInv.length?notInv.slice(0,10).map(j=>`<tr><td>${esc(j.no||"")}</td><td>${esc((j.do||{}).no||"—")}</td><td>${dmy((j.do||{}).date||j.endDate)}</td><td>${esc(custOf(j))}</td><td>${esc(j.fleet==="vendor"?(j.vendorPlate||"Vendor"):(j.do&&j.do.lorryReg)||"—")}</td></tr>`).join(""):empty(5,"Tiada.")}</tbody></table>
+   ${notInv.length?notInv.slice(0,10).map(j=>`<tr><td>${esc(j.no||"")}</td><td>${esc(doNos(j)||"—")}</td><td>${dmy((firstDO(j)||{}).date||j.endDate)}</td><td>${esc(custOf(j))}</td><td>${esc(j.fleet==="vendor"?(j.vendorPlate||"Vendor"):allDOs(j).map(x=>x.D.lorryReg).filter(Boolean).join(", ")||"—")}</td></tr>`).join(""):empty(5,"Tiada.")}</tbody></table>
   <h2>Ringkasan gaji</h2><table><thead><tr><th>Nama</th><th>Jawatan</th><th class="r">Gaji pokok</th><th class="r">Komisen</th><th class="r">Elaun &amp; tuntutan</th><th class="r">Potongan</th><th class="r">Gaji bersih (RM)</th></tr></thead><tbody>
    ${payRows.length?payRows.map(({g})=>`<tr><td>${esc(g.name)}</td><td>${esc(g.type==="staff"?(g.position||"Staf"):"Pemandu"+(g.plates[0]?" · "+g.plates[0]:""))}</td><td class="r">${f(g.basic)}</td><td class="r">${f(g.commission)}</td><td class="r">${f(g.phoneA+g.travel+g.clinic+(g.claims||0))}</td><td class="r">${f(g.deduction)}</td><td class="r">${f(g.net)}</td></tr>`).join(""):empty(7,"Tiada senarai gaji.")}
    <tr class="t"><td colspan="6">Jumlah</td><td class="r">${f(totPay)}</td></tr></tbody></table>
@@ -1975,7 +1982,7 @@ const REP_CSS=`.page.rep{width:210mm;min-height:297mm;margin:10mm auto;backgroun
 const moveTargets=()=>S.org?(S.orgs||[]).filter(o=>o.id!==S.org&&o.role==="admin"):[];
 ACT.jobmove=()=>{if(!form||form.kind!=="job")return;if(form.dirty){toast("Simpan rekod kerja dahulu.");return}
   const T=moveTargets();if(!T.length)return;const d=form.data,invs=S.invoices.filter(i=>i.jobId===form.id);
-  modal("Pindah ke Syarikat Lain",`<p style="margin:0 0 8px">Job <b>${esc(d.no)}</b>${d.do&&d.do.status==="signed"?` bersama <b>DO ${esc(d.do.no)}</b>`:""}${invs.length?` dan <b>${invs.length} invois</b> (${invs.map(i=>esc(i.no||"Draf")).join(", ")})`:""} akan dipindahkan.</p>
+  modal("Pindah ke Syarikat Lain",`<p style="margin:0 0 8px">Job <b>${esc(d.no)}</b>${anyDO(d)?` bersama <b>DO ${esc(doNos(d))}</b>`:""}${invs.length?` dan <b>${invs.length} invois</b> (${invs.map(i=>esc(i.no||"Draf")).join(", ")})`:""} akan dipindahkan.</p>
    <div class="fld"><label for="mv-org">Pindah ke</label><select id="mv-org">${T.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}</select></div>
    <ul class="mvlist"><li>No. DO dan no. invois diberi nombor baharu ikut siri syarikat itu.</li><li>Kepala surat invois dan DO ikut syarikat itu.</li><li>Tandatangan PIC dan pemandu, bayaran dan sejarah dikekalkan.</li><li>Pelanggan disalin jika belum ada di syarikat itu.</li><li>Rekod di ${esc(S.orgName||"syarikat ini")} akan dibuang.</li></ul>`,"Pindah",async()=>{
     const to=$("#mv-org").value;const ok=await moveJob(form.id,to);if(!ok)return false;
@@ -1995,12 +2002,14 @@ async function moveJob(jobId,to){
     // aset & pemandu
     const mapLine=l=>{if(l.type==="note"||!l.assetId)return l;const a=byId("assets",l.assetId);const L=Object.assign({},l);if(!a){L.assetId="";return L}
       const hit=tAssets.find(x=>(a.plate&&x.plate&&normPlate(x.plate)===normPlate(a.plate))||(!a.plate&&String(x.name||"").toLowerCase()===String(a.name||"").toLowerCase()));L.assetId=hit?hit.id:"";return L};
-    const dv=drivers().find(x=>x.id===job.driverId);const tdv=dv?tDrs.find(x=>plateKey(x.name)===plateKey(dv.name)||(dv.plate&&x.plate&&normPlate(x.plate)===normPlate(dv.plate))):null;
-    // DO baharu
-    const nj=clone(job);delete nj.id;const notes=[];nj.customerId=custId;nj.lines=(nj.lines||[]).map(mapLine);nj.driverId=tdv?tdv.id:"";
-    if(nj.do&&nj.do.status==="signed"){let mx=Math.max(0,(n(tCfg.doNext)||(to==="aqs"?20164:1))-1);tJobs.forEach(j=>{if(j.do&&+String(j.do.no||"").replace(/\D/g,""))mx=Math.max(mx,+String(j.do.no).replace(/\D/g,""))});
-      const old=nj.do.no;nj.do.no=String(mx+1).padStart(n(tCfg.doPad)||0,"0");if(nj.do.issuer)nj.do.issuer.driverId=tdv?tdv.id:"";nj.do.movedFrom={org:from,no:old};notes.push("DO "+old+" → "+nj.do.no)}
-    delete nj.doDraft;
+    const mapDrv=id=>{const dv=drivers().find(x=>x.id===id);const t=dv?tDrs.find(x=>plateKey(x.name)===plateKey(dv.name)||(dv.plate&&x.plate&&normPlate(x.plate)===normPlate(dv.plate))):null;return t?t.id:""};
+    // DO baharu (setiap kenderaan)
+    const nj=clone(job);delete nj.id;const notes=[];nj.customerId=custId;nj.lines=(nj.lines||[]).map(mapLine);nj.driverId=mapDrv(job.driverId);
+    if(Array.isArray(nj.driverIds))nj.driverIds=nj.driverIds.map(mapDrv).filter(Boolean);
+    let mx=Math.max(0,(n(tCfg.doNext)||(to==="aqs"?20164:1))-1);tJobs.forEach(j=>allDOs(j).forEach(x=>{if(doNum(x.D))mx=Math.max(mx,doNum(x.D))}));
+    const doMap={};const reno=(D,dk)=>{const old=D.no;D.no=String(++mx).padStart(n(tCfg.doPad)||0,"0");if(D.issuer)D.issuer.driverId=dk;D.movedFrom={org:from,no:old};doMap[old]=D.no;notes.push("DO "+old+" → "+D.no)};
+    allDOs(job).map(x=>x.k).forEach(k=>{if(!k){reno(nj.do,nj.driverId);return}const nk=mapDrv(k);const D=nj.doX[k];delete nj.doX[k];if(nk){nj.doX[nk]=D;reno(D,nk)}else{nj.doX["x"+k]=D;reno(D,"")}});
+    delete nj.doDraft;delete nj.doDraftX;
     // no. job tidak bertindih
     if(tJobs.some(j=>j.no===nj.no))nj.no=nj.no+"-"+String(from||"").toUpperCase();
     const jid=tJobs.some(j=>j.id===jobId)?(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)):jobId;
@@ -2008,7 +2017,8 @@ async function moveJob(jobId,to){
     const invs=S.invoices.filter(i=>i.jobId===jobId);const newInvs=[];let mxI=Math.max(0,n(tCfg.invNext)-1);tInvs.forEach(i=>{const m=/^INV-\d{2}(\d{5})$/.exec(i.no||"");if(m)mxI=Math.max(mxI,+m[1])});
     invs.forEach(v=>{const nv=clone(v);const vid=nv.id;delete nv.id;nv.jobId=jid;nv.customerId=custId;nv.lines=(nv.lines||[]).map(mapLine);
       if(nv.no){mxI++;const old=nv.no;nv.no="INV-"+String(nv.date||todayISO()).slice(2,4)+String(mxI).padStart(5,"0");nv.movedFrom={org:from,no:old};notes.push(old+" → "+nv.no)}
-      if(nj.do&&/DO\s*:/.test(nv.ref||""))nv.ref=String(nv.ref).replace(/DO\s*:\s*\S+/,"DO : "+nj.do.no);
+      const swap=t=>String(t||"").replace(/(DO\s*:\s*)([^\n]+)/g,(m,a,b)=>a+b.replace(/[A-Z0-9-]+/gi,x=>doMap[x]||x));
+      if(Object.keys(doMap).length){nv.ref=swap(nv.ref);(nv.lines||[]).forEach(l=>{if(l.type==="note")l.desc=swap(l.desc)})}
       nv.log=(nv.log||[]).concat(logEntry("Dipindah dari "+(S.orgName||from)+(nv.movedFrom?" (no. lama "+nv.movedFrom.no+")":"")));newInvs.push([tInvs.some(i=>i.id===vid)?(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+vid):vid,nv])});
     nj.log=(nj.log||[]).concat(logEntry("Dipindah dari "+(S.orgName||from)+(notes.length?": "+notes.join(", "):"")));
     // tulis ke syarikat baharu
@@ -2034,7 +2044,7 @@ ACT.lorryf=d=>{S.lorryF=d.k;render()};
 const drvReqs=()=>S.isDriver?[]:S.jobs.filter(j=>j.source==="driver"&&j.requestNew&&j.status==="draft");
 function drvReqBanner(){const r=drvReqs(),a=drvDoAdds();let h=adminPushBanner();
   if(!S.isDriver&&canSee("kos")&&S.sb){if(!S.cost.rows&&!S.cost.loading&&!S.cost.err)loadCosts().then(render);const pc=pendingClaims().length;if(pc)h+=`<div class="reqbox"><b>${pc} tuntutan kos dari pemandu menunggu kelulusan</b> <button class="btn sm" data-act="nav2" data-v="kos">Semak</button></div>`}if(isLoaded()&&!S.isDriver)syncBadge(r.length+a.length);
-  if(a.length)h+=`<div class="reqbox"><b>${a.length} DO ditambah barang oleh pemandu</b><div class="reqlist">${a.map(j=>`<button class="btn sm" data-act="open" data-v="kerja" data-id="${j.id}"><span class="mono">DO ${esc(j.do.no)}</span> · ${esc(j.no)} · ${esc(jobCust(j))}</button>`).join("")}</div></div>`;
+  if(a.length)h+=`<div class="reqbox"><b>${a.length} DO ditambah barang oleh pemandu</b><div class="reqlist">${a.map(j=>`<button class="btn sm" data-act="open" data-v="kerja" data-id="${j.id}"><span class="mono">DO ${esc(doNos(j))}</span> · ${esc(j.no)} · ${esc(jobCust(j))}</button>`).join("")}</div></div>`;
   if(!r.length)return h;return h+`<div class="reqbox"><b>${r.length} job baharu dari pemandu menunggu tindakan</b><div class="reqlist">${r.map(j=>`<button class="btn sm" data-act="open" data-v="kerja" data-id="${j.id}"><span class="mono">${esc(j.no)}</span> · ${esc(jobCust(j))}${n(j.offerPrice)?" · <b>"+RM(j.offerPrice)+"</b>":""} · ${esc(j.requestedByName||"")}</button>`).join("")}</div></div>`}
 ACT.drvjob=()=>{const dv=drivers().find(x=>x.id===curDriverId());if(!dv){toast("Pilih nama anda dahulu.");return}
   const f=(id,lab,ph,type)=>`<div class="fld"><label for="${id}">${lab}</label><input id="${id}" type="${type||"text"}" ${ph?`placeholder="${esc(ph)}"`:""} ${type==="date"&&id==="dj-start"?`value="${todayISO()}"`:""}></div>`;
@@ -2072,7 +2082,25 @@ ACT.accept=async(d,btn)=>{if(btn)btn.disabled=true;const j=await freshJob(d.id);
 
 /* ---------- Delivery Order capture ---------- */
 let DOF=null;
-function nextDoNo(){let mx=Math.max(0,(n(S.company.doNext)||(isAqs()?20164:1))-1);S.jobs.forEach(j=>{if(j.do&&+j.do.no)mx=Math.max(mx,+j.do.no)});return String(mx+1).padStart(n(S.company.doPad)||0,"0")}
+/* DO setiap kenderaan: j.do = pemandu utama, j.doX[driverId] = pemandu tambahan */
+const isSigned=D=>!!(D&&D.status==="signed");
+const extraDrv=j=>j&&j.fleet!=="vendor"?[...new Set((Array.isArray(j.driverIds)?j.driverIds:[]).filter(x=>x&&x!==j.driverId))]:[];
+const getDO=(j,k)=>k?((j.doX||{})[k]):j.do;
+function setDO(data,k,D){if(k){data.doX=Object.assign({},data.doX||{});data.doX[k]=D}else data.do=D}
+const getDraft=(j,k)=>k?((j.doDraftX||{})[k]):j.doDraft;
+function setDraft(data,k,D){if(k){data.doDraftX=Object.assign({},data.doDraftX||{});if(D)data.doDraftX[k]=D;else delete data.doDraftX[k]}else{if(D)data.doDraft=D;else delete data.doDraft}}
+const slotFor=(j,drv)=>drv&&extraDrv(j).includes(drv)?drv:"";
+const doSlots=j=>[""].concat(extraDrv(j));
+const doNum=D=>+String((D&&D.no)||"").replace(/\D/g,"")||0;
+function allDOs(j){if(!j)return[];const L=[];if(isSigned(j.do))L.push({k:"",D:j.do});const X=j.doX||{};Object.keys(X).forEach(k=>{if(isSigned(X[k]))L.push({k,D:X[k]})});return L.sort((a,b)=>(doNum(a.D)||1e12)-(doNum(b.D)||1e12))}
+const anyDO=j=>allDOs(j).length>0;
+const doAllDone=j=>doSlots(j).every(k=>isSigned(getDO(j,k)));
+const doNos=j=>allDOs(j).map(x=>x.D.no).join(", ");
+const firstDO=j=>(allDOs(j)[0]||{}).D;
+const slotDrv=(j,k)=>k||j.driverId||"";
+const slotLabel=(j,k)=>{const dv=drivers().find(x=>x.id===slotDrv(j,k));return dv?dv.name+(dv.plate?" ("+dv.plate+")":""):""};
+const multiDO=j=>extraDrv(j).length>0||Object.keys(j.doX||{}).length>0;
+function nextDoNo(){let mx=Math.max(0,(n(S.company.doNext)||(isAqs()?20164:1))-1);S.jobs.forEach(j=>{allDOs(j).forEach(x=>{if(doNum(x.D))mx=Math.max(mx,doNum(x.D))})});return String(mx+1).padStart(n(S.company.doPad)||0,"0")}
 function jobPlate(j){for(const l of j.lines||[]){const a=byId("assets",l.assetId);if(a&&a.plate)return a.plate;const m=/\(([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/.exec(String(l.desc||"").toUpperCase());if(m)return m[1]}const m=/\b([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\b/.exec(String(j.vehicle||"").toUpperCase());return m?m[1]:""}
 function sigPad(canvas){
   const ctx=canvas.getContext("2d");let drawing=false,dirty=false,last=null;
@@ -2094,14 +2122,17 @@ function doItemsHTML(){return DOF.D.items.map((it,i)=>`<div class="doitem"><div 
   <label for="di-d-${i}">Keterangan</label><textarea id="di-d-${i}" rows="2" data-di="${i}" data-dk="desc" placeholder="cth. Kabel (stay site sampai siap)">${esc(it.desc)}</textarea>
   <label for="di-q-${i}">Kuantiti</label><input id="di-q-${i}" data-di="${i}" data-dk="qty" value="${esc(it.qty)}" placeholder="cth. 3 DRUM"></div>`).join("")}
 function growDO(){document.querySelectorAll(".doitem textarea").forEach(growTA)}
+const slotOfD=(j,d)=>d&&d.s!=null&&d.s!==undefined&&(d.s===""||extraDrv(j).includes(d.s))?d.s:(S.isDriver?slotFor(j,curDriverId()):"");
 ACT.dofill=d=>{
   const j=byId("jobs",d.id);if(!j)return;
   const clean=t=>String(t||"").replace(/\(.*?\)/g,"").trim();
-  const vend=j.fleet==="vendor"||!!S.vendorToken;
-  DOF={id:d.id,D:{date:todayISO(),lorryReg:(vend&&j.vendorPlate)||jobPlate(j)||((drivers().find(x=>x.id===(curDriverId()||j.driverId))||{}).plate||""),customerPo:j.po||"",items:loadItems(j.load),timeFrom:to24(j.time),timeTo:"",from:j.pickup||"",to:j.dropoff||"",rname:clean(j.supervisor),ric:"",iname:(vend&&j.vendorDriver)||driverName(curDriverId())||driverName(j.driverId)||clean(j.operator)||(S.me&&S.me.name)||""}};
+  const vend=j.fleet==="vendor"||!!S.vendorToken;const k=S.vendorToken?"":slotOfD(j,d);
+  if(isSigned(getDO(j,k))){toast("DO untuk kenderaan ini sudah dihantar.");return}
+  const sdv=drivers().find(x=>x.id===(k||(S.isDriver?curDriverId():"")||j.driverId))||{};
+  DOF={id:d.id,k,D:{date:todayISO(),lorryReg:(vend&&j.vendorPlate)||(multiDO(j)&&sdv.plate)||jobPlate(j)||sdv.plate||"",customerPo:j.po||"",items:loadItems(j.load),timeFrom:to24(j.time),timeTo:"",from:j.pickup||"",to:j.dropoff||"",rname:clean(j.supervisor),ric:"",iname:(vend&&j.vendorDriver)||(k?driverName(k):"")||driverName(curDriverId())||driverName(j.driverId)||clean(j.operator)||(S.me&&S.me.name)||""}};
   const D=DOF.D,f=(k,label,type,ph)=>`<div><label for="do-${k}">${label}</label><input id="do-${k}" type="${type||"text"}" data-dof="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"></div>`;
   $("#overlay").innerHTML=`<div class="dosheet" role="dialog" aria-modal="true" aria-label="Delivery Order"><div class="in">
-   <div class="dotop"><button class="btn" data-act="doclose">← Kembali</button><b>Delivery Order</b><span class="mono">${esc(j.no)}</span></div>
+   <div class="dotop"><button class="btn" data-act="doclose">← Kembali</button><b>Delivery Order${multiDO(j)&&slotLabel(j,k)?" · "+esc(slotLabel(j,k)):""}</b><span class="mono">${esc(j.no)}</span></div>
    ${S.vendorToken&&(j.vendorPlate||j.vendorDriver)?`<div class="vbanner"><small>Pastikan ini lori dan nama anda</small><div><span>LORI</span><b>${esc(j.vendorPlate||"—")}</b></div><div><span>PEMANDU</span><b>${esc(j.vendorDriver||"—")}</b></div></div>`:""}<section class="dobox"><div class="dohead">${S.vendorToken?`<div><small>No. Job</small><b>${esc(j.no||"—")}</b><span class="dd">${esc(dayDate(j.startDate))}</span></div>`:`<div><small>M/S</small><b>${esc(jobCust(j))}</b></div>`}<div><small>D.O. No</small><b class="mono">${esc(nextDoNo())}</b></div></div>
     <div class="dof two">${f("date","Tarikh","date")}${f("lorryReg","Lorry Reg No","text","cth. VBE 6317")}</div><div class="dof">${f("customerPo","Customer PO No.","text","jika ada")}</div></section>
    <section class="dobox"><h3>Barang / Kerja</h3><div id="do-items">${doItemsHTML()}</div><button class="addline" data-act="doadditem">+ Tambah Barang</button></section>
@@ -2153,18 +2184,19 @@ async function createVendorLink(jobs){
   const cb=$("#vl-copy");if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Pautan disalin")}catch(e){const i=$("#vl-link");i.select();toast("Tekan lama untuk salin")}};
 }
 /* ---------- pautan tandatangan PIC (DO diisi dahulu oleh admin / pemandu) ---------- */
-const picOpen=j=>j&&(j.status==="confirmed"||j.status==="ongoing")&&!(j.do&&j.do.status==="signed");
+const picOpen=(j,k)=>j&&(j.status==="confirmed"||j.status==="ongoing")&&!isSigned(getDO(j,k||""));
 ACT.picprep=d=>{
   if(form&&form.dirty){toast("Simpan rekod kerja dahulu.");return}
   const j=byId("jobs",d.id);if(!j)return;if(notMine(j)){toast("Job ini sudah ditukar kepada pemandu lain.");return}
-  const clean=t=>String(t||"").replace(/\(.*?\)/g,"").trim();const vend=j.fleet==="vendor";const P=j.doDraft||{};
-  const dvId=S.isDriver?curDriverId():j.driverId;
-  DOF={id:d.id,pic:true,D:{date:P.date||todayISO(),lorryReg:P.lorryReg||(vend&&j.vendorPlate)||jobPlate(j)||((drivers().find(x=>x.id===dvId)||{}).plate||""),customerPo:P.customerPo!=null?P.customerPo:(j.po||""),
+  const clean=t=>String(t||"").replace(/\(.*?\)/g,"").trim();const vend=j.fleet==="vendor";const k=slotOfD(j,d);const P=getDraft(j,k)||{};
+  if(isSigned(getDO(j,k))){toast("DO untuk kenderaan ini sudah dihantar.");return}
+  const dvId=k||(S.isDriver?curDriverId():j.driverId);const sdv=drivers().find(x=>x.id===dvId)||{};
+  DOF={id:d.id,k,pic:true,D:{date:P.date||todayISO(),lorryReg:P.lorryReg||(vend&&j.vendorPlate)||(multiDO(j)&&sdv.plate)||jobPlate(j)||sdv.plate||"",customerPo:P.customerPo!=null?P.customerPo:(j.po||""),
     items:(P.items&&P.items.length?P.items.map(x=>({desc:x.desc||"",qty:x.qty||""})):loadItems(j.load)),timeFrom:P.timeFrom||to24(j.time),timeTo:P.timeTo||"",from:P.from!=null?P.from:(j.pickup||""),to:P.to!=null?P.to:(j.dropoff||""),
     iname:(P.issuer&&P.issuer.name)||(vend&&j.vendorDriver)||driverName(dvId)||clean(j.operator)||""},oldSig:(P.issuer&&P.issuer.sig)||""};
   const D=DOF.D,f=(k,label,type,ph)=>`<div><label for="do-${k}">${label}</label><input id="do-${k}" type="${type||"text"}" data-dof="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"></div>`;
   $("#overlay").innerHTML=`<div class="dosheet" role="dialog" aria-modal="true" aria-label="Pautan PIC"><div class="in">
-   <div class="dotop"><button class="btn" data-act="doclose">← Kembali</button><b>DO untuk PIC Tandatangan</b><span class="mono">${esc(j.no)}</span></div>
+   <div class="dotop"><button class="btn" data-act="doclose">← Kembali</button><b>DO untuk PIC Tandatangan${multiDO(j)&&slotLabel(j,k)?" · "+esc(slotLabel(j,k)):""}</b><span class="mono">${esc(j.no)}</span></div>
    <p class="donote" style="margin:0 0 10px">Isi semua butiran DO di sini. PIC hanya perlu isi nama, No. IC dan tandatangan melalui pautan.</p>
    <section class="dobox"><div class="dohead"><div><small>M/S</small><b>${esc(jobCust(j))}</b></div><div><small>D.O. No</small><b class="mono">Diberi bila PIC tandatangan</b></div></div>
     <div class="dof two">${f("date","Tarikh","date")}${f("lorryReg","Lorry Reg No","text","cth. VBE 6317")}</div><div class="dof">${f("customerPo","Customer PO No.","text","jika ada")}</div></section>
@@ -2185,17 +2217,18 @@ ACT.picsave=async(d,btn)=>{if(!DOF||!DOF.pic)return;const D=DOF.D;
   if(S.isDriver&&!sig){toast("Pemandu perlu tandatangan dalam kotak.");return}
   const j=await freshJob(DOF.id);if(!j){toast("Rekod kerja tidak dijumpai.");return}
   if(notMine(j)){toast("Job ini sudah ditukar kepada pemandu lain.");return}
-  if(j.do&&j.do.status==="signed"){toast("DO untuk job ini sudah dihantar.");return}
+  const K=DOF.k||"";if(isSigned(getDO(j,K))){toast("DO untuk kenderaan ini sudah dihantar.");return}
   const U=x=>String(x||"").trim().toUpperCase();
   const draft={date:validDate(D.date)?D.date:todayISO(),lorryReg:U(D.lorryReg),customerPo:U(D.customerPo),items:items.map(x=>({desc:U(x.desc),qty:U(x.qty)})),timeFrom:D.timeFrom,timeTo:D.timeTo,from:U(D.from),to:U(D.to),
-    issuer:{name:U(D.iname),driverId:j.fleet==="vendor"?"":((S.isDriver?curDriverId():j.driverId)||""),vendor:j.fleet==="vendor"?U(j.vendorName):"",email:S.userName||"",sig:sig||""}};
+    issuer:{name:U(D.iname),driverId:j.fleet==="vendor"?"":((K||(S.isDriver?curDriverId():j.driverId))||""),vendor:j.fleet==="vendor"?U(j.vendorName):"",email:S.userName||"",sig:sig||""}};
   if(btn){btn.disabled=true;btn.textContent="Menyimpan…"}
-  const data=clone(j);delete data.id;data.doDraft=draft;
+  const data=clone(j);delete data.id;setDraft(data,K,draft);
   const token=randToken(),exp=new Date(Date.now()+7*864e5).toISOString();
   data.log=(data.log||[]).concat(logEntry("Pautan tandatangan DO dihantar kepada PIC"+(j.supervisor?" ("+String(j.supervisor).replace(/\s+/g," ").trim()+")":"")));
   try{await save("jobs",DOF.id,data)}catch(e){if(btn){btn.disabled=false;btn.textContent="Simpan & Cipta Pautan PIC"}return}
-  const{error}=await S.sb.from("pic_links").insert({token,org:S.org||"aqs",job_id:DOF.id,created_by:S.userName||null,expires_at:exp});
-  if(error){if(btn){btn.disabled=false;btn.textContent="Simpan & Cipta Pautan PIC"}toast("Pautan tidak dapat dicipta. Pastikan SQL 011 sudah dijalankan.");return}
+  const pl={token,org:S.org||"aqs",job_id:DOF.id,created_by:S.userName||null,expires_at:exp};if(K)pl.drv=K;
+  const{error}=await S.sb.from("pic_links").insert(pl);
+  if(error){if(btn){btn.disabled=false;btn.textContent="Simpan & Cipta Pautan PIC"}toast(K?"Pautan tidak dapat dicipta. Minta admin jalankan SQL 015.":"Pautan tidak dapat dicipta. Pastikan SQL 011 sudah dijalankan.");return}
   DOF=null;closeModal();render();
   const link=shareBase()+"?pic="+token;
   const phone=String(j.supervisor||"").replace(/\D/g,"").replace(/^0/,"60");
@@ -2211,14 +2244,14 @@ ACT.picsubmit=async(d,btn)=>{const name=($("#pc-name").value||"").trim(),ic=($("
   const sig=S.picPad.toData();btn.disabled=true;btn.textContent="Menghantar…";
   const{data:res,error}=await S.sb.rpc("pic_submit",{p_token:S.picToken,p_receiver:{name,ic,sig}});
   if(error||!res||res.error||!res.no){btn.disabled=false;btn.textContent="Sahkan & Tandatangan";toast(res&&res.error==="used"?"DO ini sudah ditandatangani.":res&&res.error==="expired"?"Pautan ini sudah tamat tempoh.":"Gagal menghantar. Semak internet dan cuba lagi.");return}
-  const now=new Date().toISOString();const j=S.jobs[0];notifyEvent(j.id,"do",{picToken:S.picToken});j.do=Object.assign({},S.picDraft,{receiver:{name:name.toUpperCase(),ic,sig,signedAt:now},no:res.no,status:"signed",submittedAt:now});
+  const now=new Date().toISOString();const j=S.jobs[0];notifyEvent(j.id,"do",{picToken:S.picToken,slot:S.picSlot||""});j.do=Object.assign({},S.picDraft,{receiver:{name:name.toUpperCase(),ic,sig,signedAt:now},no:res.no,status:"signed",submittedAt:now});
   $("#main").innerHTML=`<div class="dodone"><div class="tick" aria-hidden="true">✓</div><h2>DO ${esc(res.no)} Ditandatangani</h2><p>Terima kasih. DO ini telah dihantar kepada ${esc(orgLabel())}.</p><button class="btn pri" data-act="doprint" data-id="${esc(j.id)}">Lihat / Simpan PDF</button></div>`;
 };
 const canEditDO=()=>!S.isDriver&&(!S.isStaff||myPerms().includes("do"));
 const DO_FIELDS=[["date","Tarikh"],["lorryReg","Lorry Reg No"],["customerPo","Customer PO"],["timeFrom","Masa Mula"],["timeTo","Masa Tamat"],["from","From"],["to","Delivery To"]];
 ACT.doedit=d=>{if(!canEditDO())return;if(form&&form.dirty){toast("Simpan atau buang perubahan dahulu.");return}
-  const j=byId("jobs",d.id);if(!j||!j.do||j.do.status!=="signed")return;const O=j.do;
-  DOF={id:d.id,edit:true,D:{date:O.date||"",lorryReg:O.lorryReg||"",customerPo:O.customerPo||"",items:(O.items&&O.items.length?O.items:[{desc:"",qty:""}]).map(x=>({desc:x.desc||"",qty:x.qty||""})),timeFrom:O.timeFrom||"",timeTo:O.timeTo||"",from:O.from||"",to:O.to||"",rname:(O.receiver||{}).name||"",ric:(O.receiver||{}).ic||"",iname:(O.issuer||{}).name||""}};
+  const j=byId("jobs",d.id);if(!j)return;const k=slotOfD(j,d);const O=getDO(j,k);if(!isSigned(O))return;
+  DOF={id:d.id,k,edit:true,D:{date:O.date||"",lorryReg:O.lorryReg||"",customerPo:O.customerPo||"",items:(O.items&&O.items.length?O.items:[{desc:"",qty:""}]).map(x=>({desc:x.desc||"",qty:x.qty||""})),timeFrom:O.timeFrom||"",timeTo:O.timeTo||"",from:O.from||"",to:O.to||"",rname:(O.receiver||{}).name||"",ric:(O.receiver||{}).ic||"",iname:(O.issuer||{}).name||""}};
   const D=DOF.D,f=(k,label,type,ph)=>`<div><label for="do-${k}">${label}</label><input id="do-${k}" type="${type||"text"}" data-dof="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"></div>`;
   const sig=(src,lab)=>`<label>${lab}</label><div class="sigview">${src?`<img src="${esc(src)}" alt="${esc(lab)}">`:"—"}</div>`;
   $("#overlay").innerHTML=`<div class="dosheet" role="dialog" aria-modal="true" aria-label="Pinda DO"><div class="in">
@@ -2236,19 +2269,19 @@ ACT.dosaveedit=async(d,btn)=>{if(!DOF||!DOF.edit)return;const D=DOF.D;
   const items=D.items.map(x=>({desc:String(x.desc||"").trim(),qty:String(x.qty||"").trim()})).filter(x=>x.desc);
   if(!items.length){toast("Isi sekurang-kurangnya satu barang atau kerja.");return}
   if(!String(D.rname).trim()){toast("Isi nama PIC tapak.");return}
-  const j=await freshJob(DOF.id);if(!j||!j.do){toast("Rekod kerja tidak dijumpai.");return}
-  const O=j.do,N=Object.assign({},O,{date:validDate(D.date)?D.date:O.date,lorryReg:String(D.lorryReg||"").trim(),customerPo:String(D.customerPo||"").trim(),items,timeFrom:D.timeFrom,timeTo:D.timeTo,from:String(D.from||"").trim(),to:String(D.to||"").trim(),
+  const j=await freshJob(DOF.id);const K=DOF.k||"";if(!j||!getDO(j,K)){toast("Rekod kerja tidak dijumpai.");return}
+  const O=getDO(j,K),N=Object.assign({},O,{date:validDate(D.date)?D.date:O.date,lorryReg:String(D.lorryReg||"").trim(),customerPo:String(D.customerPo||"").trim(),items,timeFrom:D.timeFrom,timeTo:D.timeTo,from:String(D.from||"").trim(),to:String(D.to||"").trim(),
     receiver:Object.assign({},O.receiver,{name:String(D.rname).trim(),ic:String(D.ric||"").trim()}),issuer:Object.assign({},O.issuer,{name:String(D.iname||"").trim()})});
   const ch=[];DO_FIELDS.forEach(([k,l])=>{if(String(O[k]||"")!==String(N[k]||""))ch.push(l+": "+(O[k]||"—")+" → "+(N[k]||"—"))});
   if(JSON.stringify(O.items||[])!==JSON.stringify(items))ch.push("Barang / Kerja");
   if(((O.receiver||{}).name||"")!==N.receiver.name)ch.push("PIC: "+((O.receiver||{}).name||"—")+" → "+N.receiver.name);if(((O.receiver||{}).ic||"")!==N.receiver.ic)ch.push("No. IC PIC: "+((O.receiver||{}).ic||"—")+" → "+(N.receiver.ic||"—"));
   if(((O.issuer||{}).name||"")!==N.issuer.name)ch.push("Pemandu: "+((O.issuer||{}).name||"—")+" → "+N.issuer.name);
   if(!ch.length){toast("Tiada perubahan.");return}
-  const data=clone(j);delete data.id;data.do=N;data.log=(data.log||[]).concat(logEntry("DO "+O.no+" dipinda: "+ch.join("; ")));
+  const data=clone(j);delete data.id;setDO(data,K,N);data.log=(data.log||[]).concat(logEntry("DO "+O.no+" dipinda: "+ch.join("; ")));
   if(btn){btn.disabled=true;btn.textContent="Menyimpan…"}
   try{await save("jobs",DOF.id,data);DOF=null;closeModal();if(form&&form.kind==="job"&&form.id===j.id){form.data=Object.assign(clone(data),{id:j.id});form.dirty=false}render();toast("DO "+O.no+" dikemas kini")}catch(e){if(btn){btn.disabled=false;btn.textContent="Simpan Pindaan"}}};
-ACT.doadd=d=>{const j=byId("jobs",d.id);if(!j||!j.do||j.do.status!=="signed")return;if(notMine(j)){toast("Job ini sudah ditukar kepada pemandu lain.");return}
-  DOF={id:d.id,edit:"driver",D:{items:[{desc:"",qty:""}]}};const O=j.do;
+ACT.doadd=d=>{const j=byId("jobs",d.id);if(!j)return;const k=slotOfD(j,d);const O=getDO(j,k);if(!isSigned(O))return;if(notMine(j)){toast("Job ini sudah ditukar kepada pemandu lain.");return}
+  DOF={id:d.id,k,edit:"driver",D:{items:[{desc:"",qty:""}]}};
   $("#overlay").innerHTML=`<div class="dosheet" role="dialog" aria-modal="true" aria-label="Tambah Barang DO"><div class="in">
    <div class="dotop"><button class="btn" data-act="doclose">← Kembali</button><b>Tambah Barang DO</b><span class="mono">${esc(O.no)}</span></div>
    <section class="dobox"><div class="dohead"><div><small>M/S</small><b>${esc(jobCust(j))}</b></div><div><small>D.O. No</small><b class="mono">${esc(O.no)}</b></div></div>
@@ -2259,13 +2292,13 @@ ACT.doadd=d=>{const j=byId("jobs",d.id);if(!j||!j.do||j.do.status!=="signed")ret
 ACT.dosaveadd=async(d,btn)=>{if(!DOF||DOF.edit!=="driver")return;
   const add=DOF.D.items.map(x=>({desc:String(x.desc||"").trim().toUpperCase(),qty:String(x.qty||"").trim().toUpperCase()})).filter(x=>x.desc);
   if(!add.length){toast("Isi sekurang-kurangnya satu barang atau kerja.");return}
-  const j=await freshJob(DOF.id);if(!j||!j.do){toast("Rekod kerja tidak dijumpai.");return}if(notMine(j)){toast("Job ini sudah ditukar kepada pemandu lain.");return}
+  const K=DOF.k||"";const j=await freshJob(DOF.id);const O=j&&getDO(j,K);if(!O){toast("Rekod kerja tidak dijumpai.");return}if(notMine(j)){toast("Job ini sudah ditukar kepada pemandu lain.");return}
   const dv=drivers().find(x=>x.id===curDriverId());
-  const data=clone(j);delete data.id;data.do=Object.assign({},j.do,{items:(j.do.items||[]).concat(add)});data.doDrvAdded=true;
-  data.log=(data.log||[]).concat(logEntry("Pemandu "+((dv&&dv.name)||S.userName)+" tambah barang pada DO "+j.do.no+": "+add.map(x=>x.desc+(x.qty?" ("+x.qty+")":"")).join("; ")));
+  const data=clone(j);delete data.id;setDO(data,K,Object.assign({},O,{items:(O.items||[]).concat(add)}));data.doDrvAdded=true;
+  data.log=(data.log||[]).concat(logEntry("Pemandu "+((dv&&dv.name)||S.userName)+" tambah barang pada DO "+O.no+": "+add.map(x=>x.desc+(x.qty?" ("+x.qty+")":"")).join("; ")));
   if(btn){btn.disabled=true;btn.textContent="Menyimpan…"}
-  try{const jid=DOF.id;await save("jobs",jid,data);DOF=null;closeModal();render();toast("DO "+j.do.no+" dikemas kini");notifyEvent(jid,"doadd")}catch(e){if(btn){btn.disabled=false;btn.textContent="Simpan"}}};
-const drvDoAdds=()=>S.isDriver?[]:S.jobs.filter(j=>j.doDrvAdded&&j.do&&j.do.status==="signed");
+  try{const jid=DOF.id;await save("jobs",jid,data);DOF=null;closeModal();render();toast("DO "+O.no+" dikemas kini");notifyEvent(jid,"doadd",K?{slot:K}:null)}catch(e){if(btn){btn.disabled=false;btn.textContent="Simpan"}}};
+const drvDoAdds=()=>S.isDriver?[]:S.jobs.filter(j=>j.doDrvAdded&&anyDO(j));
 ACT.doackdrv=async d=>{const F=form;if(!F||F.dirty){toast("Simpan atau buang perubahan dahulu.");return}try{await commit("jobs",{doDrvAdded:false},"")}catch(e){}};
 ACT.doadditem=()=>{DOF.D.items.push({desc:"",qty:""});$("#do-items").innerHTML=doItemsHTML();growDO();const t=document.getElementById("di-d-"+(DOF.D.items.length-1));if(t)t.focus()};
 ACT.dodelitem=d=>{DOF.D.items.splice(+d.i,1);$("#do-items").innerHTML=doItemsHTML();growDO()};
@@ -2294,40 +2327,41 @@ ACT.dosubmit=async(d,btn)=>{
   }
   const fj=await freshJob(DOF.id)||j;
   if(notMine(fj)){toast("Job ini sudah ditukar kepada pemandu lain.");return}
-  if(fj.do&&fj.do.status==="signed"){toast("DO untuk job ini sudah dihantar.");return}
+  const K=DOF.k||"";if(isSigned(getDO(fj,K))){toast("DO untuk kenderaan ini sudah dihantar.");return}
   const no=nextDoNo(),now=new Date().toISOString();
   const data=clone(fj);
-  data.do={no,date:D.date||todayISO(),lorryReg:D.lorryReg,customerPo:D.customerPo,items,timeFrom:D.timeFrom,timeTo:D.timeTo,from:D.from,to:D.to,
-    receiver:{name:String(D.rname).trim(),ic:String(D.ric).trim(),sig:DOF.r.toData(),signedAt:now},issuer:{name:String(D.iname).trim(),driverId:j.fleet==="vendor"?"":(curDriverId()||j.driverId||""),vendor:j.fleet==="vendor"?String(j.vendorName||""):"",email:S.userName||"",sig:DOF.i.toData()},status:"signed",submittedAt:now};
-  data.status="done";data.endDate=data.endDate||data.do.date;
-  data.log=(data.log||[]).concat(logEntry(`DO ${no} ditandatangani oleh ${data.do.receiver.name}`));
+  const ND={no,date:D.date||todayISO(),lorryReg:D.lorryReg,customerPo:D.customerPo,items,timeFrom:D.timeFrom,timeTo:D.timeTo,from:D.from,to:D.to,
+    receiver:{name:String(D.rname).trim(),ic:String(D.ric).trim(),sig:DOF.r.toData(),signedAt:now},issuer:{name:String(D.iname).trim(),driverId:j.fleet==="vendor"?"":(K||(S.isDriver?curDriverId():"")||j.driverId||""),vendor:j.fleet==="vendor"?String(j.vendorName||""):"",email:S.userName||"",sig:DOF.i.toData()},status:"signed",submittedAt:now};
+  setDO(data,K,ND);setDraft(data,K,null);
+  if(doAllDone(data)){data.status="done";data.endDate=data.endDate||ND.date}
+  data.log=(data.log||[]).concat(logEntry(`DO ${no}${ND.lorryReg?" ("+ND.lorryReg+")":""} ditandatangani oleh ${ND.receiver.name}`));
   btn.disabled=true;btn.textContent="Menghantar…";
-  try{await save("jobs",DOF.id,data);notifyEvent(DOF.id,"do")}catch(e){btn.disabled=false;btn.textContent="Hantar DO";return}
+  try{await save("jobs",DOF.id,data);notifyEvent(DOF.id,"do",K?{slot:K}:null)}catch(e){btn.disabled=false;btn.textContent="Hantar DO";return}
   const phone=String(j.supervisor||"").replace(/\D/g,"").replace(/^0/,"60");
-  const msg=[`DELIVERY ORDER ${no}`,`M/S: ${jobCust(j)}`,`Tarikh: ${dmy(data.do.date)}`,data.do.lorryReg?`Lori: ${data.do.lorryReg}`:"",`Barang: ${items.map(x=>x.desc+(x.qty?" ("+x.qty+")":"")).join(", ")}`,(data.do.timeFrom||data.do.timeTo)?`Masa: ${[data.do.timeFrom,data.do.timeTo].filter(Boolean).map(fmt12).join(" - ")}`:"",data.do.from?`Dari: ${data.do.from}`:"",data.do.to?`Ke: ${data.do.to}`:"",`Diterima oleh: ${data.do.receiver.name}`,`— ${orgLabel()}`].filter(Boolean).join("\n");
-  $(".dosheet .in").innerHTML=`<div class="dodone"><div class="tick" aria-hidden="true">✓</div><h2>DO ${esc(no)} dihantar</h2><p>Ditandatangani oleh ${esc(data.do.receiver.name)}. Admin kini boleh menyediakan invois.</p>
-    <button class="btn pri" data-act="doprint" data-id="${esc(DOF.id)}">Lihat / Simpan PDF</button>
+  const msg=[`DELIVERY ORDER ${no}`,`M/S: ${jobCust(j)}`,`Tarikh: ${dmy(ND.date)}`,ND.lorryReg?`Lori: ${ND.lorryReg}`:"",`Barang: ${items.map(x=>x.desc+(x.qty?" ("+x.qty+")":"")).join(", ")}`,(ND.timeFrom||ND.timeTo)?`Masa: ${[ND.timeFrom,ND.timeTo].filter(Boolean).map(fmt12).join(" - ")}`:"",ND.from?`Dari: ${ND.from}`:"",ND.to?`Ke: ${ND.to}`:"",`Diterima oleh: ${ND.receiver.name}`,`— ${orgLabel()}`].filter(Boolean).join("\n");
+  $(".dosheet .in").innerHTML=`<div class="dodone"><div class="tick" aria-hidden="true">✓</div><h2>DO ${esc(no)} dihantar</h2><p>Ditandatangani oleh ${esc(ND.receiver.name)}. ${data.status==="done"?"Admin kini boleh menyediakan invois.":"Job ini masih menunggu DO kenderaan lain."}</p>
+    <button class="btn pri" data-act="doprint" data-id="${esc(DOF.id)}" data-s="${esc(K)}">Lihat / Simpan PDF</button>
     <a class="btn" href="https://wa.me/${phone.length>=10?phone:""}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Hantar ringkasan WhatsApp ke PIC</a>
     <button class="btn" data-act="doclose">Selesai</button></div>`;
 };
-ACT.doprint=d=>{const j=byId("jobs",d.id);if(!j||!j.do){toast("DO belum ditandatangani.");return}printHTML(doHTML(j))};
-function doSummary(d,id){
-  if(!d.do||d.do.status!=="signed")return"";const D=d.do;
-  return `<div class="dosum"><div><small>Delivery Order</small><b class="mono">${esc(D.no)}</b></div><div><small>Diterima oleh</small><b>${esc(D.receiver&&D.receiver.name||"—")}</b><span>${esc(D.receiver&&D.receiver.signedAt?new Date(D.receiver.signedAt).toLocaleString(LOC(),{dateStyle:"medium",timeStyle:"short"}):"")}</span></div>
-   <div><small>Barang</small><span>${esc((D.items||[]).map(x=>x.desc+(x.qty?" ("+x.qty+")":"")).join(", "))}</span></div>${D.receiver&&D.receiver.sig?`<img src="${esc(D.receiver.sig)}" alt="Tandatangan penerima">`:""}<button class="btn sm" data-act="doprint" data-id="${esc(id)}">Cetak DO</button></div>`;
+ACT.doprint=d=>{const j=byId("jobs",d.id);if(!j)return;const k=S.vendorToken||S.picToken?"":slotOfD(j,d);const D=getDO(j,k)||(d.s==null?firstDO(j):null);if(!D){toast("DO belum ditandatangani.");return}printHTML(doHTML(j,D))};
+function doSummary(d,id){return allDOs(d).map(({k,D})=>doSummary1(D,id,k)).join("")}
+function doSummary1(D,id,k){
+  return `<div class="dosum"><div><small>Delivery Order</small><b class="mono">${esc(D.no)}</b>${D.lorryReg?`<span class="mono">${esc(D.lorryReg)}</span>`:""}</div><div><small>Diterima oleh</small><b>${esc(D.receiver&&D.receiver.name||"—")}</b><span>${esc(D.receiver&&D.receiver.signedAt?new Date(D.receiver.signedAt).toLocaleString(LOC(),{dateStyle:"medium",timeStyle:"short"}):"")}</span></div>
+   <div><small>Barang</small><span>${esc((D.items||[]).map(x=>x.desc+(x.qty?" ("+x.qty+")":"")).join(", "))}</span></div>${D.receiver&&D.receiver.sig?`<img src="${esc(D.receiver.sig)}" alt="Tandatangan penerima">`:""}<button class="btn sm" data-act="doprint" data-id="${esc(id)}" data-s="${esc(k)}">Cetak DO</button></div>`;
 }
-function doHTML(j){return docShell("DO "+((j.do||{}).no||""),DO_CSS,doPage(j))
+function doHTML(j,D){D=D||j.do||{};return docShell("DO "+(D.no||""),DO_CSS,doPage(j,D))
 }
 
 /* ---- Admin: Delivery Order list ---- */
 VIEWS.do=()=>{
-  const rows=S.jobs.filter(j=>j.do&&j.do.status==="signed").filter(j=>match("do",[j.do.no,j.no,jobCust(j),j.do.receiver&&j.do.receiver.name,j.do.lorryReg].join(" "))).sort((a,b)=>(+b.do.no||0)-(+a.do.no||0));
-  const pending=S.jobs.filter(j=>(j.status==="confirmed"||j.status==="ongoing")&&!(j.do&&j.do.status==="signed"));
+  const rows=[].concat(...S.jobs.map(j=>allDOs(j).map(x=>Object.assign({},j,{do:x.D,_k:x.k})))).filter(j=>match("do",[j.do.no,j.no,jobCust(j),j.do.receiver&&j.do.receiver.name,j.do.lorryReg].join(" "))).sort((a,b)=>doNum(b.do)-doNum(a.do));
+  const pending=[].concat(...S.jobs.filter(j=>j.status==="confirmed"||j.status==="ongoing").map(j=>doSlots(j).filter(k=>!isSigned(getDO(j,k))).map(k=>Object.assign({},j,{_k:k}))));
   const cp=crumb([["Delivery Order"]])+`<div class="right">${searchBox("do","Cari no. DO, pelanggan, penerima…")}</div>`;
   let main="";
-  if(pending.length)main+=`<h2 class="sec">Menunggu DO (${pending.length})</h2><div class="tbl-wrap" style="margin-bottom:18px"><table><thead><tr><th>Rekod Kerja</th><th>Pelanggan</th><th>Tarikh</th><th>Pemandu</th><th>Status</th><th></th></tr></thead><tbody>${pending.map(j=>`<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="mono">${esc(j.no)}</td><td>${esc(jobCust(j))}</td><td class="num">${dmy(j.startDate)}</td><td>${esc(jobDriverName(j)||"—")}</td><td>${pill(JOB_ST[j.status])}</td><td class="r"><button class="btn sm" data-act="dofill" data-id="${j.id}">Isi DO</button>${j.fleet==="vendor"?` <button class="btn sm pri" data-act="vendorlink" data-id="${j.id}">Pautan Vendor</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
+  if(pending.length)main+=`<h2 class="sec">Menunggu DO (${pending.length})</h2><div class="tbl-wrap" style="margin-bottom:18px"><table><thead><tr><th>Rekod Kerja</th><th>Pelanggan</th><th>Tarikh</th><th>Pemandu</th><th>Status</th><th></th></tr></thead><tbody>${pending.map(j=>`<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="mono">${esc(j.no)}</td><td>${esc(jobCust(j))}</td><td class="num">${dmy(j.startDate)}</td><td>${esc((multiDO(j)?slotLabel(j,j._k):"")||jobDriverName(j)||"—")}</td><td>${pill(JOB_ST[j.status])}</td><td class="r"><button class="btn sm" data-act="dofill" data-id="${j.id}" data-s="${esc(j._k)}">Isi DO</button>${j.fleet==="vendor"?` <button class="btn sm pri" data-act="vendorlink" data-id="${j.id}">Pautan Vendor</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
   main+=`<h2 class="sec">DO Ditandatangani</h2>`;
-  main+=rows.length?`<div class="tbl-wrap"><table><thead><tr><th>No. DO</th><th>Tarikh</th><th>Pelanggan</th><th>Rekod Kerja</th><th>Lori</th><th>Penerima</th><th>Invois</th><th></th></tr></thead><tbody>${rows.map(j=>{const inv=S.invoices.find(i=>i.jobId===j.id&&i.status!=="cancelled");return `<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="mono">${esc(j.do.no)}</td><td class="num">${dmy(j.do.date)}</td><td>${esc(jobCust(j))}</td><td class="mono">${esc(j.no)}</td><td class="mono">${esc(j.do.lorryReg||"—")}</td><td>${esc(j.do.receiver&&j.do.receiver.name||"—")}</td><td>${inv?invPill(inv):`<span class="pill p-amber">Belum</span>`}</td><td class="r"><button class="btn sm" data-act="doprint" data-id="${j.id}">Cetak</button></td></tr>`}).join("")}</tbody></table></div>`
+  main+=rows.length?`<div class="tbl-wrap"><table><thead><tr><th>No. DO</th><th>Tarikh</th><th>Pelanggan</th><th>Rekod Kerja</th><th>Lori</th><th>Penerima</th><th>Invois</th><th></th></tr></thead><tbody>${rows.map(j=>{const inv=S.invoices.find(i=>i.jobId===j.id&&i.status!=="cancelled");return `<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="mono">${esc(j.do.no)}</td><td class="num">${dmy(j.do.date)}</td><td>${esc(jobCust(j))}</td><td class="mono">${esc(j.no)}</td><td class="mono">${esc(j.do.lorryReg||"—")}</td><td>${esc(j.do.receiver&&j.do.receiver.name||"—")}</td><td>${inv?invPill(inv):`<span class="pill p-amber">Belum</span>`}</td><td class="r"><button class="btn sm" data-act="doprint" data-id="${j.id}" data-s="${esc(j._k)}">Cetak</button></td></tr>`}).join("")}</tbody></table></div>`
    :emptyBox("Belum Ada DO Digital","Bila pemandu atau admin menghantar DO yang ditandatangani PIC tapak, ia akan disenaraikan di sini.");
   return{cp,main};
 };
@@ -2380,8 +2414,8 @@ function remarksHTML(t){
   const items=String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);
   return "<ol>"+items.map(x=>{const m=RX.exec(x);return "<li><b>"+esc(m?m[1]:"•")+"</b><span>"+esc(m?x.slice(m[0].length):x)+"</span></li>"}).join("")+"</ol>";
 }
-function doPage(j){
-  const C=S.company,D=j.do||{},cu=byId("customers",j.customerId)||(j.customerName?{name:j.customerName}:{});
+function doPage(j,D){
+  const C=S.company;D=D||j.do||{};const cu=byId("customers",j.customerId)||(j.customerName?{name:j.customerName}:{});
   const br=t=>esc(t||"").replace(/\n/g,"<br>");
   const items=D.items||[];
   const rows=items.map((it,i)=>`<tr><td class="c">${i+1}.</td><td>${br(it.desc)}</td><td class="c">${esc(it.qty)}</td></tr>`).join("")+Array.from({length:Math.max(0,4-items.length)},()=>`<tr class="blank"><td></td><td></td><td></td></tr>`).join("");
@@ -2477,7 +2511,7 @@ function docShell(title,css,pages){return `<!doctype html><html lang="en"><head>
 function invoicePageNavy(v){
   const C=S.company,cu=byId("customers",v.customerId)||{},c=invCalc(v);
   const money=x=>"RM"+rmFmt.format(n(x));const br=t=>esc(t||"").replace(/\n/g,"<br>");
-  const j=byId("jobs",v.jobId);const doNo=j&&j.do&&j.do.no?j.do.no:((/DO\s*:?\s*(\S+)/i.exec(v.ref||"")||[])[1]||"");
+  const j=byId("jobs",v.jobId);const doNo=j&&anyDO(j)?doNos(j):((/DO\s*:?\s*(\S+)/i.exec(v.ref||"")||[])[1]||"");
   const termsDays=v.date&&v.dueDate?Math.round((new Date(v.dueDate)-new Date(v.date))/864e5):null;
   const unitOf=l=>l.unit&&l.unit!=="Lump Sum"?l.unit:(l.unit||"");
   let k=0;
@@ -2532,7 +2566,7 @@ const NAVY_CSS=`.page.invnavy{width:210mm;min-height:297mm;margin:10mm auto;back
 .invnavy .foot{position:absolute;left:14mm;right:14mm;bottom:10mm;background:var(--nv);color:var(--gd);font-size:9.5px;padding:1mm 4mm;display:flex;justify-content:space-between}
 @media print{.page.invnavy{margin:0!important}}`;
 function invTemplate(){const t=S.company.invTemplate;return t==="classic"||t==="navy"?t:(isAqs()?"classic":"navy")}
-function invoiceHTML(v){const j=byId("jobs",v.jobId);const withDo=j&&j.do&&j.do.status==="signed";const NAVY=invTemplate()==="navy";const invoicePage=NAVY?invoicePageNavy:invoicePage0;return docShell((v.no||"Draft Invoice")+(withDo?" + DO "+j.do.no:""),(NAVY?NAVY_CSS:INV_CSS)+(withDo?DO_CSS:""),withDo?invoicePage(v).replace("Page 1 / 1","Page 1 / 2")+doPage(j).replace("Digitally signed delivery order ·","Page 2 / 2 · Digitally signed delivery order ·"):invoicePage(v))
+function invoiceHTML(v){const j=byId("jobs",v.jobId);const DOs=allDOs(j);const withDo=DOs.length>0,T=DOs.length+1;const NAVY=invTemplate()==="navy";const invoicePage=NAVY?invoicePageNavy:invoicePage0;return docShell((v.no||"Draft Invoice")+(withDo?" + DO "+DOs.map(x=>x.D.no).join(", "):""),(NAVY?NAVY_CSS:INV_CSS)+(withDo?DO_CSS:""),withDo?invoicePage(v).replace("Page 1 / 1","Page 1 / "+T)+DOs.map((x,i)=>doPage(j,x.D).replace("Digitally signed delivery order ·","Page "+(i+2)+" / "+T+" · Digitally signed delivery order ·")).join(""):invoicePage(v))
 }
 ACT.dlinv=async(d,btn)=>{const name=(form.data.no||"invois-draf").replace(/\//g,"-");await downloadPDF(invoiceHTML(form.data),name+".pdf",btn)};
 const H2P_URL="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
@@ -2725,7 +2759,7 @@ async function picMode(tok){
   $("#main").innerHTML=emptyBox("Memuatkan DO…","Sila tunggu sebentar.");
   let res=null;try{const r=await sb.rpc("pic_job",{p_token:tok});res=r.error?{error:"rpc"}:r.data}catch(e){res={error:"rpc"}}
   if(!res||res.error){const m={used:["DO Sudah Ditandatangani","DO ini sudah ditandatangani. Terima kasih."],expired:["Pautan Tamat Tempoh","Pautan ini sudah tamat tempoh. Minta pautan baharu."],no_draft:["DO Belum Disediakan","DO ini belum disediakan. Minta pautan baharu."]}[res&&res.error]||["Pautan Tidak Sah","Pautan ini tidak sah atau tidak dapat dibuka. Semak internet, atau minta pautan baharu."];$("#main").innerHTML=emptyBox(m[0],m[1]);return}
-  S.org=res.org;S.company=res.company||{};S.orgName=S.company.name||"";S.picToken=tok;
+  S.org=res.org;S.company=res.company||{};S.orgName=S.company.name||"";S.picToken=tok;S.picSlot=res.slot||"";
   const job=Object.assign({id:res.id},res.job);S.jobs=[job];S.customers=res.job.customerId?[Object.assign({id:res.job.customerId},res.customer)]:[];
   loadOrgLogo();applyBrand();
   const P=res.draft||{},clean=t=>String(t||"").replace(/[\d\-+()]/g,"").replace(/\s+/g," ").trim();const t=[P.timeFrom,P.timeTo].filter(Boolean).map(fmt12).join(" - ");

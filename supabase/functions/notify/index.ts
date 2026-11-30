@@ -44,12 +44,12 @@ Deno.serve(async (req) => {
   const site = typeof body.site === "string" && /^https:\/\//.test(body.site) ? body.site : "";
 
   // Tentukan syarikat & job (daripada log masuk, atau pautan vendor / PIC)
-  let org = String(body.org || ""), jobId = String(body.jobId || ""), actor = "";
+  let org = String(body.org || ""), jobId = String(body.jobId || ""), actor = "", slot = typeof body.slot === "string" ? body.slot : "";
   if (body.action === "event" && (body.picToken || body.vendorToken)) {
     const t = body.picToken ? "pic_links" : "do_links";
     const { data: l } = await admin.from(t).select("*").eq("token", String(body.picToken || body.vendorToken)).maybeSingle();
     if (!l) return json({ error: "forbidden" }, 403);
-    org = l.org; jobId = String(body.jobId || l.job_id);
+    org = l.org; jobId = String(body.jobId || l.job_id); if (body.picToken) slot = String(l.drv || "");
     const ids: string[] = l.job_ids || [l.job_id];
     if (!ids.includes(jobId)) return json({ error: "forbidden" }, 403);
   } else {
@@ -124,16 +124,17 @@ Deno.serve(async (req) => {
     emails = (m || []).filter((x: any) => x.role === "admin" || (x.role === "staff" && Array.isArray(x.perms) && x.perms.includes("kerja")))
       // deno-lint-ignore no-explicit-any
       .map((x: any) => String(x.email).toLowerCase()).filter((e: string) => e !== actor);
-    const dv = drs.find((x) => x.id === (j.requestedBy || j.driverId));
-    const who = (dv && (dv.name + (dv.plate ? " (" + dv.plate + ")" : ""))) || j.requestedByName || (j.do && j.do.issuer && j.do.issuer.name) || "Pemandu";
-    const D = j.do || {};
+    // DO setiap kenderaan: j.do (pemandu utama) atau j.doX[driverId]
+    const D = (slot && j.doX && j.doX[slot]) || j.do || {};
+    const dv = drs.find((x) => x.id === (slot || j.requestedBy || j.driverId));
+    const who = (dv && (dv.name + (dv.plate ? " (" + dv.plate + ")" : ""))) || j.requestedByName || (D.issuer && D.issuer.name) || "Pemandu";
     const kind = String(body.kind || "");
     if (kind === "request") msg = { title: "Job baharu dari pemandu: " + (j.no || ""), body: [who, cust, Number(j.offerPrice) > 0 ? "Tawaran " + rm(j.offerPrice) : ""].filter(Boolean).join("\n") };
     else if (kind === "accept") msg = { title: "Job diterima: " + (j.no || ""), body: [who + " terima job", cust].filter(Boolean).join("\n") };
-    else if (kind === "do") msg = { title: "DO " + (D.no || "") + " ditandatangani", body: [(j.no || "") + " · " + cust, D.receiver && D.receiver.name ? "PIC: " + D.receiver.name : ""].filter(Boolean).join("\n") };
+    else if (kind === "do") msg = { title: "DO " + (D.no || "") + " ditandatangani" + (D.lorryReg ? " (" + D.lorryReg + ")" : ""), body: [(j.no || "") + " · " + cust, D.receiver && D.receiver.name ? "PIC: " + D.receiver.name : ""].filter(Boolean).join("\n") };
     else if (kind === "doadd") msg = { title: "DO " + (D.no || "") + ": barang ditambah", body: [who + " tambah barang", (j.no || "") + " · " + cust].filter(Boolean).join("\n") };
     else return json({ error: "bad_kind" }, 400);
-    msg.tag = kind + "-" + jobId;
+    msg.tag = kind + "-" + jobId + (slot ? "-" + slot : "");
     msg.url = (site || ".") + (site ? "" : "/") + "#kerja";
   }
   if (!emails.length) return json({ sent: 0, reason: "no_account" });
