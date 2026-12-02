@@ -281,6 +281,7 @@ select option{background:var(--surface);color:var(--ink)}
 .dodone{text-align:center;padding:40px 8px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .dodone .tick{width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:28px;margin:0 auto}
 .dodone h2{font-family:var(--f-display);margin:4px 0 0}.dodone a.btn{text-decoration:none;color:inherit;display:block}.dodone .btn{padding:12px;font-size:16px}
+.payrc{margin:6px 0 2px}
 .vbill{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:16px}.vbill .sheet-head{margin-bottom:8px;gap:8px;flex-wrap:wrap}.vbsum{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:14px}
 .dosum{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;background:var(--ok-soft);border-radius:var(--r);padding:10px 14px;margin-bottom:16px}
 .dosum small{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.dosum span{display:block;font-size:13px}
@@ -868,7 +869,7 @@ function invForm(){
       <tr ${n(d.taxRate)>0?"":"hidden"}><td>Jumlah Kecil</td><td class="r num" id="tot-sub">${RM(c.sub)}</td></tr>
       <tr ${n(d.taxRate)>0?"":"hidden"}><td>SST (${esc(n(d.taxRate))}%)</td><td class="r num" id="tot-tax">${RM(c.tax)}</td></tr>
       <tr class="big"><td>Jumlah</td><td class="r num" id="tot-total">${RM(c.total)}</td></tr>
-      ${pays.map((p,i)=>`<tr><td style="color:var(--muted)">Dibayar ${dmy(p.date)} · ${esc(p.method)}${p.ref?" · "+esc(p.ref):""} ${p.proof&&p.proof.path?`<button class="btn sm" data-act="payview" data-i="${i}">Lihat Resit</button>`:S.canWrite&&st==="posted"?`<button class="btn sm" data-act="payup" data-i="${i}">+ Resit</button>`:""} ${S.canWrite&&st==="posted"?`<button class="xbtn" title="Buang bayaran" aria-label="Buang bayaran" data-act="delpay" data-i="${i}">×</button>`:""}</td><td class="r num" style="color:var(--muted)">− ${RM(p.amount)}</td></tr>`).join("")}
+      ${pays.map((p,i)=>`<tr><td style="color:var(--muted)">Dibayar ${dmy(p.date)} · ${esc(p.method)}${p.ref?" · "+esc(p.ref):""} ${S.canWrite&&st==="posted"?`<button class="xbtn" title="Buang bayaran" aria-label="Buang bayaran" data-act="delpay" data-i="${i}">×</button>`:""}${p.proof&&p.proof.path?`<div class="payrc"><button class="btn sm" data-act="payview" data-i="${i}">Lihat Resit</button></div>`:S.canWrite&&st==="posted"?`<div class="payrc"><button class="btn sm" data-act="payup" data-i="${i}">+ Resit</button></div>`:""}</td><td class="r num" style="color:var(--muted)">− ${RM(p.amount)}</td></tr>`).join("")}
       ${st==="posted"?`<tr class="${c.due>0.005?"due":""}"><td>Baki Perlu Dibayar</td><td class="r num">${RM(c.due)}</td></tr>`:""}
     </table></div>
     <div class="notes"><label for="f-notes" style="font-weight:600;font-size:13px">Nota pada Invois</label>${ed?`<textarea id="f-notes" data-f="notes">${esc(d.notes)}</textarea>`:`<p>${esc(d.notes||"—")}</p>`}</div>
@@ -1791,7 +1792,7 @@ function costModal(c){const isNew=!c;c=c||{date:todayISO(),plate:S.cost.plate!==
     const{error}=await S.sb.from("costs").upsert(row,{onConflict:S.org?"org,id":"id"});if(error){toast("Gagal menyimpan. Pastikan SQL 013 sudah dijalankan.");return false}
     const L=S.cost.rows||[];const i=L.findIndex(x=>x.id===id);const rec=Object.assign({},data,{id});if(i>=0)L[i]=rec;else L.push(rec);S.cost.rows=L;S.cost.month=data.date.slice(0,7);render();toast("Kos disimpan")});
   const cat=$("#k-cat"),mo=$("#k-months");cat.onchange=()=>{const d=COST_CATS.find(x=>x[0]===cat.value);if(d&&isNew){mo.value=d[2];if(d[3]==="g")$("#k-plate").value="UMUM"}};if(isNew){const d=COST_CATS.find(x=>x[0]===cat.value);if(d)mo.value=d[2]}
-  const vb=$("#k-view");if(vb)vb.onclick=async()=>{const{data,error}=await S.sb.storage.from("docs").createSignedUrl(c.receipt.path,600);if(error||!data){toast("Resit tidak dapat dibuka.");return}window.open(data.signedUrl,"_blank")};
+  const vb=$("#k-view");if(vb)vb.onclick=()=>openDoc(c.receipt.path);
   const db=$("#k-del");if(db)db.onclick=()=>{closeModal();modal("Padam Rekod Kos?",`<p>${esc(costCat(c.cat))} · ${esc(normPlate(c.plate))} · RM ${rmFmt.format(n(c.amount))}</p>`,"Padam",async()=>{let q=S.sb.from("costs").delete().eq("id",c.id);if(S.org)q=q.eq("org",S.org);const{error}=await q;if(error){toast("Gagal membuang.");return false}
     if(c.receipt&&c.receipt.path)S.sb.storage.from("docs").remove([c.receipt.path]).catch(()=>{});S.cost.rows=(S.cost.rows||[]).filter(x=>x.id!==c.id);render();toast("Dipadam")},true)};
 }
@@ -1806,7 +1807,8 @@ const canKos=()=>!S.isDriver&&(!S.isStaff||myPerms().includes("kos"));
 const VPAY={unpaid:["Belum Dibayar","p-amber"],paid:["Dibayar","p-ok"]};
 const jobVBills=id=>(S.cost.rows||[]).filter(c=>isVBill(c)&&vbillJobs(c).includes(id));
 const vbShare=c=>n(c.amount)/Math.max(1,vbillJobs(c).length);
-async function openDoc(path){const{data,error}=await S.sb.storage.from("docs").createSignedUrl(path,600);if(error||!data){toast("Fail tidak dapat dibuka.");return}window.open(data.signedUrl,"_blank")}
+/* buka tetingkap dahulu (masih dalam sentuhan pengguna) supaya iPad/iPhone tidak menyekatnya */
+async function openDoc(path){const w=window.open("","_blank");const{data,error}=await S.sb.storage.from("docs").createSignedUrl(path,600);if(error||!data){if(w)w.close();toast("Fail tidak dapat dibuka.");return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
 ACT.vbillview=d=>{const c=(S.cost.rows||[]).find(x=>x.id===d.id);if(c&&c.receipt&&c.receipt.path)openDoc(c.receipt.path)};
 ACT.vbillnew=d=>vbillModal(null,d.id);
 ACT.vbilledit=d=>{const c=(S.cost.rows||[]).find(x=>x.id===d.id);if(c)vbillModal(c,d.job||vbillJobs(c)[0])};
@@ -1910,7 +1912,7 @@ ACT.claimreview=d=>{const c=(S.cost.rows||[]).find(x=>x.id===d.id);if(!c)return;
    <button class="btn sm warn" type="button" id="cr-rej" style="margin-top:6px">Tolak Tuntutan</button>`,"Luluskan",async()=>{
     const amt=n($("#cr-amt").value);if(!(amt>0)){toast("Isi jumlah.");return false}
     return await claimSet(c,{status:"approved",amount:amt,cat:$("#cr-cat").value,paidBy:$("#cr-paid").value,reviewNote:$("#cr-note").value.trim(),reviewedBy:S.userName||"",reviewedAt:new Date().toISOString()},"Tuntutan diluluskan")});
-  $("#cr-view").onclick=async()=>{const{data,error}=await S.sb.storage.from("docs").createSignedUrl(c.receipt.path,600);if(error||!data){toast("Resit tidak dapat dibuka.");return}window.open(data.signedUrl,"_blank")};
+  $("#cr-view").onclick=()=>openDoc(c.receipt.path);
   $("#cr-rej").onclick=async()=>{const note=$("#cr-note").value.trim();if(!note){toast("Tulis sebab ditolak dalam Catatan.");$("#cr-note").focus();return}if(await claimSet(c,{status:"rejected",rejectNote:note,reviewedBy:S.userName||"",reviewedAt:new Date().toISOString()},"Tuntutan ditolak")!==false)closeModal()}};
 async function claimSet(c,patch,msg){const data=Object.assign({},c,patch);delete data.id;const row={id:c.id,data,updated_by:S.userName||null,updated_at:new Date().toISOString()};if(S.org)row.org=S.org;
   const{error}=await S.sb.from("costs").upsert(row,{onConflict:S.org?"org,id":"id"});if(error){toast("Gagal menyimpan.");return false}
