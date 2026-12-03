@@ -467,6 +467,7 @@ Object.assign(EN,{"Gaji": "Payroll", "Gaji Pemandu": "Driver Payroll", "Bulan In
 Object.assign(EN,{"Invois dari Sub / Vendor":"Invoices from Subcontractor / Vendor","+ Muat Naik Invois Sub":"+ Upload Sub Invoice","Ubah Invois Sub":"Edit Sub Invoice","Vendor":"Vendor","No. Invois Vendor":"Vendor Invoice No.","Tarikh Invois":"Invoice Date","Tarikh Akhir Bayar":"Due Date","Job Berkaitan":"Related Jobs","Fail Invois":"Invoice File","Lihat invois":"View invoice","Lihat Invois":"View Invoice","Bayaran kepada Vendor":"Payment to Vendor","Belum Dibayar":"Unpaid","Sudah Dibayar":"Paid","Dibayar":"Paid","Tarikh Bayar":"Payment Date","Rujukan Bayaran":"Payment Reference","Padam Invois Sub":"Delete Sub Invoice","Padam Invois Sub?":"Delete Sub Invoice?","sudah ada invois sub":"already has sub invoice","Semua invois sub sudah dibayar":"All sub invoices paid","Bayaran Sub / Vendor":"Subcontractor / Vendor Payment","Sub / Vendor":"Subcontractor / Vendor","No. Invois":"Invoice No.","Bayaran":"Payment","Job":"Job","Nama syarikat sub":"Subcontractor company name","cth. no. transaksi bank / cek":"e.g. bank transaction / cheque no.","Invois sub disimpan":"Sub invoice saved","Invois sub disimpan (dibayar)":"Sub invoice saved (paid)","Isi nama vendor.":"Enter the vendor name.","Isi tarikh invois yang sah.":"Enter a valid invoice date.","Isi jumlah invois.":"Enter the invoice amount.","Tanda sekurang-kurangnya satu job.":"Tick at least one job.","Pilih fail invois (gambar atau PDF).":"Choose the invoice file (photo or PDF).","Isi tarikh bayar.":"Enter the payment date.","Fail tidak dapat dibuka.":"File could not be opened."});
 Object.assign(EN,{"Resit Bayaran":"Payment Receipt","Lihat Resit":"View Receipt","+ Resit":"+ Receipt","Muat Naik Resit Bayaran":"Upload Payment Receipt","Resit (PDF / gambar)":"Receipt (PDF / photo)","Muat Naik":"Upload","Pilih fail resit.":"Choose the receipt file.","Resit disimpan":"Receipt saved"});
 Object.assign(EN,{"+ Tambah Load":"+ Add Load","Load / Muatan":"Load"});
+Object.assign(EN,{"Tukar Nama":"Change Name"});
 const EN_RX=[[/^(\d+) tamat$/,"$1 expired"],[/^(\d+) hampir tamat$/,"$1 expiring"],[/^(\d+)\/(\d+) lengkap$/,"$1/$2 complete"],[/^✓ DO (\S+) dihantar$/,"✓ DO $1 submitted"],[/^Terima kasih\. Masih ada (\d+) job lain dalam pautan ini untuk pemandu lain\.$/,"Thank you. There are $1 more job(s) in this link for other drivers."],[/^ada (\d+) job yang belum ada DO\. Tanda job yang hendak dimasukkan dalam satu pautan:$/,"has $1 jobs without a DO. Tick the jobs to include in one link:"],[/^(.*): isi No\. Lori Vendor dan Pemandu Vendor dahulu\.$/,"$1: fill in the Vendor Lorry No. and Vendor Driver first."],[/^(\d+) rekod$/,"$1 records"],[/^(\d+) invois$/,"$1 invoices"],[/^(\d+) invois terbuka$/,"$1 open invoices"],[/^(\d+) invois melepasi tarikh akhir$/,"$1 invoices past due"],
 [/^(\d+) disahkan, menunggu mula$/,"$1 confirmed, waiting to start"],[/^bayaran diterima (.+)$/,"payments received in $1"],[/^Menunggu DO \((\d+)\)$/,"Awaiting DO ($1)"],
 [/^Barang (\d+)$/,"Item $1"],[/^Cetak DO (.+)$/,"Print DO $1"],[/^Lihat DO (.+)$/,"View DO $1"],[/^DO (\S+) (Dihantar|dihantar)$/,"DO $1 Submitted"],[/^DO (\S+) Telah Dihantar$/,"DO $1 Submitted"],
@@ -1154,7 +1155,7 @@ function payCalc(D,m,pct){
       const plate=p.startsWith("drv:")?(d&&d.plate)||"":(a&&a.plate)||(d&&d.plate)||p;
       const row=Object.assign({},base,{plate,amount:shares[p],split:ps.length>1});
       if(!d){if(mine)nodrv.push(row);return}
-      const g=groups[plateKey(d.name)];if(!g||g.type!=="driver")return;g.rows.push(row);if(plate)g.plates.add(plate);
+      let g=groups[plateKey(d.name)];if(!g&&d.plate)g=Object.values(groups).find(x=>x.type==="driver"&&[...x.plates].some(q=>plateKey(q)===plateKey(d.plate)));if(!g||g.type!=="driver")return;g.rows.push(row);if(plate)g.plates.add(plate);
     });
   });
   const list=Object.values(groups).map(g=>{g.rows.sort((a,b)=>a.date.localeCompare(b.date)||a.no.localeCompare(b.no));g.plates=[...g.plates];
@@ -1224,7 +1225,7 @@ function payDetail(g,pct,multi,ed){const k=g.key,dv=g.dv,mo=g.mo;
    ${line("Dibayar Sebelum Sistem",payIn("drv",k,"loanBefore",n(dv.loanBefore),ed),RM(dv.loanBefore))}
    ${g.loan.map(([m,v])=>line(esc(monthName(m)),"",RM(v))).join("")}
    <div class="sline tot"><span class="sl">Baki</span><span class="si"></span><span class="sa num">${RM(g.loanBal)}</span></div></div></div></div>
-  <div class="payfoot">${ed?`<button class="btn sm warn" data-act="paydel" data-k="${esc(k)}">Buang dari Senarai Gaji</button>`:"<span></span>"}<button class="btn pri" data-act="payslip" data-k="${esc(k)}">Cetak Slip Gaji</button></div>`}
+  <div class="payfoot">${ed?`<span><button class="btn sm" data-act="payren" data-k="${esc(k)}">Tukar Nama</button> <button class="btn sm warn" data-act="paydel" data-k="${esc(k)}">Buang dari Senarai Gaji</button></span>`:"<span></span>"}<button class="btn pri" data-act="payslip" data-k="${esc(k)}">Cetak Slip Gaji</button></div>`}
 ACT.payreload=async()=>{S.pay.err="";S.pay.data=null;render();await loadPay(true);render()};
 ACT.payopen=d=>{S.pay.open=S.pay.open===d.k?"":d.k;render()};
 ACT.payinv=d=>{if(S.org&&d.org!==S.org){toast("Invois ini milik syarikat lain. Tukar syarikat untuk membukanya.");return}go("invois",d.id)};
@@ -1323,6 +1324,20 @@ ACT.payadd=()=>{const D=S.pay.data;if(!D||D.prErr)return;
     D.pr.employees=prEmps().concat([e]);D.prAll[S.org]=D.pr;if(!await savePR())return false;S.pay.open=e.key;render();toast(e.name+" ditambah")});
   const sw=()=>{const s=$("#pa-type").value==="staff";$("#pa-drv").hidden=s;$("#pa-stf").hidden=!s};$("#pa-type").onchange=sw;
 };
+ACT.payren=d=>{const D=S.pay.data;const e=prEmps().find(x=>x.key===d.k);if(!e||!D)return;
+  const taken={};Object.entries(D.prAll||{}).forEach(([o,pr])=>(pr.employees||[]).forEach(x=>{taken[x.key]=o}));prEmps().forEach(x=>{taken[x.key]=S.org});
+  const drs=[];D.config.forEach(c=>(Array.isArray(c.drivers)?c.drivers:[]).forEach(x=>{const k=plateKey(x.name);if(k&&!drs.some(y=>y.k===k))drs.push({k,name:x.name,plate:x.plate||""})}));
+  const isD=e.type!=="staff";
+  modal("Tukar Nama",`<p style="margin:0 0 8px">Nama sekarang: <b>${esc(e.name)}</b>. Tetapan gaji (gaji pokok, elaun, potongan) dan rekod bulan lepas dikekalkan.</p>
+   ${isD?`<div class="fld"><label for="pr-d">Pemandu</label><select id="pr-d">${drs.map(x=>`<option value="${esc(x.k)}" ${x.k===e.key?"selected":""} ${taken[x.k]&&x.k!==e.key?"disabled":""}>${esc(x.name)}${x.plate?" ("+esc(x.plate)+")":""}${taken[x.k]&&x.k!==e.key?" — sudah dalam senarai gaji":""}</option>`).join("")}</select></div>
+   <p class="donote" style="margin:6px 0 0">Pilih nama yang sama seperti dalam Aset &amp; Pemandu. Kalau nama di sana juga salah, betulkan di Aset &amp; Pemandu dahulu.</p>`
+   :`<div class="fld"><label for="pr-n">Nama</label><input id="pr-n" value="${esc(e.name)}"></div>`}`,"Simpan",async()=>{
+    let name,k;if(isD){k=$("#pr-d").value;const x=drs.find(y=>y.k===k);if(!x){toast("Pilih pemandu.");return false}name=String(x.name).toUpperCase()}else{name=$("#pr-n").value.trim().toUpperCase();if(!name){toast("Isi nama.");return false}k=plateKey(name)}
+    if(k!==e.key&&taken[k]){toast("Nama itu sudah ada dalam senarai gaji.");return false}
+    const pr=D.pr;pr.employees=prEmps().map(x=>x.key===e.key?Object.assign({},x,{key:k,name}):x);
+    if(k!==e.key){pr.drivers=pr.drivers||{};if(pr.drivers[e.key]){pr.drivers[k]=Object.assign({},pr.drivers[e.key],pr.drivers[k]||{});delete pr.drivers[e.key]}
+      Object.values(pr.months||{}).forEach(M=>{if(M&&M[e.key]){M[k]=Object.assign({},M[e.key],M[k]||{});delete M[e.key]}})}
+    D.prAll[S.org]=pr;if(!await savePR())return false;S.pay.open=k;render();toast("Nama ditukar kepada "+name)})};
 ACT.paydel=d=>{const D=S.pay.data;const e=prEmps().find(x=>x.key===d.k);if(!e)return;
   modal("Buang "+e.name+"?","<p>Nama ini dibuang dari senarai gaji "+esc(S.orgName||"")+". Rekod gaji lama masih disimpan dan kembali jika ditambah semula.</p>","Buang",async()=>{
     D.pr.employees=prEmps().filter(x=>x.key!==d.k);if(!await savePR())return false;S.pay.open="";render()},true)};
