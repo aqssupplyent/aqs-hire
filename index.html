@@ -1309,10 +1309,14 @@ ACT.payslip=d=>{
 
 
 
+/* senarai pemandu untuk gaji: syarikat semasa dahulu; pemandu syarikat lain hanya jika no. lori & nama belum ada (elak nama berganda) */
+function payDrvList(D){const out=[];const cfgs=D.config.slice().sort((a,b)=>(a.org===S.org?0:1)-(b.org===S.org?0:1));
+  cfgs.forEach(c=>(Array.isArray(c.drivers)?c.drivers:[]).forEach(d=>{const k=plateKey(d.name);if(!k)return;const pl=d.plate?normPlate(d.plate):"";
+    if(out.some(x=>x.k===k||(pl&&x.plate&&normPlate(x.plate)===pl)))return;out.push({k,name:d.name,plate:d.plate||""})}));return out}
 ACT.payadd=()=>{const D=S.pay.data;if(!D||D.prErr)return;
   const taken={};Object.entries(D.prAll||{}).forEach(([o,pr])=>(pr.employees||[]).forEach(e=>{taken[e.key]=o}));prEmps().forEach(e=>{taken[e.key]=S.org});
   const oname=o=>(D.orgs.find(x=>x.id===o)||{}).name||String(o).toUpperCase();
-  const drs=[];D.config.forEach(c=>(Array.isArray(c.drivers)?c.drivers:[]).forEach(d=>{const k=plateKey(d.name);if(k&&!drs.some(x=>x.k===k))drs.push({k,name:d.name,plate:d.plate||""})}));
+  const drs=payDrvList(D);
   modal("Tambah Pekerja",`<div class="fld"><label for="pa-type">Jenis</label><select id="pa-type"><option value="driver">Pemandu (gaji ikut komisen invois)</option><option value="staff">Staf (gaji tetap)</option></select></div>
    <div id="pa-drv"><div class="fld"><label for="pa-d">Pemandu</label><select id="pa-d"><option value="">— pilih pemandu —</option>${drs.map(d=>`<option value="${esc(d.k)}" ${taken[d.k]?"disabled":""}>${esc(d.name)}${d.plate?" ("+esc(d.plate)+")":""}${taken[d.k]?" — sudah di "+esc(oname(taken[d.k])):""}</option>`).join("")}</select></div></div>
    <div id="pa-stf" hidden><div class="fld"><label for="pa-name">Nama</label><input id="pa-name" placeholder="cth. NURUL AINA"></div><div class="fld"><label for="pa-pos">Jawatan</label><input id="pa-pos" placeholder="cth. Kerani Akaun"></div><div class="fld"><label for="pa-ic">No. IC</label><input id="pa-ic"></div><div class="fld"><label for="pa-basic">Gaji Pokok (RM)</label><input id="pa-basic" type="number" step="0.01" min="0" inputmode="decimal"></div></div>
@@ -1326,7 +1330,7 @@ ACT.payadd=()=>{const D=S.pay.data;if(!D||D.prErr)return;
 };
 ACT.payren=d=>{const D=S.pay.data;const e=prEmps().find(x=>x.key===d.k);if(!e||!D)return;
   const taken={};Object.entries(D.prAll||{}).forEach(([o,pr])=>(pr.employees||[]).forEach(x=>{taken[x.key]=o}));prEmps().forEach(x=>{taken[x.key]=S.org});
-  const drs=[];D.config.forEach(c=>(Array.isArray(c.drivers)?c.drivers:[]).forEach(x=>{const k=plateKey(x.name);if(k&&!drs.some(y=>y.k===k))drs.push({k,name:x.name,plate:x.plate||""})}));
+  const drs=payDrvList(D);
   const isD=e.type!=="staff";
   modal("Tukar Nama",`<p style="margin:0 0 8px">Nama sekarang: <b>${esc(e.name)}</b>. Tetapan gaji (gaji pokok, elaun, potongan) dan rekod bulan lepas dikekalkan.</p>
    ${isD?`<div class="fld"><label for="pr-d">Pemandu</label><select id="pr-d">${drs.map(x=>`<option value="${esc(x.k)}" ${x.k===e.key?"selected":""} ${taken[x.k]&&x.k!==e.key?"disabled":""}>${esc(x.name)}${x.plate?" ("+esc(x.plate)+")":""}${taken[x.k]&&x.k!==e.key?" — sudah dalam senarai gaji":""}</option>`).join("")}</select></div>
