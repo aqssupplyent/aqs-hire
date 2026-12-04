@@ -1011,8 +1011,10 @@ function docSummary(docs,types){
 }
 function docAlerts(){
   const out=[];
-  S.assets.filter(a=>DOC_ASSET_CATS.includes(a.category)).forEach(a=>DOC_ASSET.forEach(([k,lab])=>{const o=(a.docs||{})[k];if(!o||!o.expiry)return;const st=docState(o);if(st[0]==="bad"||st[0]==="soon")out.push({st,who:a.plate||a.name,what:lab,expiry:o.expiry,v:"aset",id:a.id})}));
-  drivers().forEach(d=>DOC_DRIVER.forEach(([k,lab,ne])=>{if(ne)return;const o=(d.docs||{})[k];if(!o||!o.expiry)return;const st=docState(o);if(st[0]==="bad"||st[0]==="soon")out.push({st,who:d.name,what:lab,expiry:o.expiry,v:"aset",id:"drv:"+d.id})}));
+  /* hanya kenderaan / pemandu yang ada job dalam syarikat ini (lori syarikat lain tidak dipaparkan) */
+  const np=x=>String(x||"").toUpperCase().replace(/\s+/g," ").trim(),used=new Set(S.jobs.flatMap(j=>jobLorries(j))),usedD=new Set(S.jobs.flatMap(j=>[j.driverId].concat(j.driverIds||[])).filter(Boolean));
+  S.assets.filter(a=>DOC_ASSET_CATS.includes(a.category)&&(!a.plate||used.has(np(a.plate)))).forEach(a=>DOC_ASSET.forEach(([k,lab])=>{const o=(a.docs||{})[k];if(!o||!o.expiry)return;const st=docState(o);if(st[0]==="bad"||st[0]==="soon")out.push({st,who:a.plate||a.name,what:lab,expiry:o.expiry,v:"aset",id:a.id})}));
+  drivers().filter(d=>usedD.has(d.id)||(d.plate&&used.has(np(d.plate)))).forEach(d=>DOC_DRIVER.forEach(([k,lab,ne])=>{if(ne)return;const o=(d.docs||{})[k];if(!o||!o.expiry)return;const st=docState(o);if(st[0]==="bad"||st[0]==="soon")out.push({st,who:d.name,what:lab,expiry:o.expiry,v:"aset",id:"drv:"+d.id})}));
   return out.sort((a,b)=>a.expiry.localeCompare(b.expiry));
 }
 function docsTable(types,docs,ed){
