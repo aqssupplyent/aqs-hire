@@ -710,7 +710,7 @@ VIEWS.utama=()=>{
 VIEWS.kerja=()=>{
   if(route.id)return jobForm();
   const f=S.flt.kerja||"all";
-  const lf=S.lorryF||"all",LS=lorryList();
+  /* hanya lori yang ada job dalam syarikat ini */const LS=lorryList().filter(x=>S.jobs.some(j=>jobLorries(j).includes(x)));const lf=LS.includes(S.lorryF)?S.lorryF:"all";
   const mk=j=>String(j.startDate||j.createdAt||"").slice(0,7),byL=S.jobs.filter(j=>lf==="all"||jobLorries(j).includes(lf));
   const MS=[...new Set(byL.map(mk).filter(m=>/^\d{4}-\d{2}$/.test(m)))].sort().reverse();const cm=todayISO().slice(0,7);let mf=S.monthF||(MS.includes(cm)?cm:MS[0]||"all");if(mf!=="all"&&!MS.includes(mf))mf=MS.includes(cm)?cm:MS[0]||"all";
   let rows=byL.filter(j=>mf==="all"||mk(j)===mf).filter(j=>f==="all"||j.status===f).filter(j=>match("kerja",[j.no,jobCust(j),j.site,j.po,j.pickup,j.dropoff,j.operator,j.supervisor].join(" ")));
