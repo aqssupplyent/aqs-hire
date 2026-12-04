@@ -1817,7 +1817,9 @@ VIEWS.kos=()=>{
   const m=C.month,plates=costPlates(),showP=!S.isStaff,rev=showP?vehRevenue(m):{};
   const inM=C.rows.filter(costCounts).map(c=>({c,share:costShare(c,m)})).filter(x=>x.share>0);
   const byP={};inM.forEach(({c,share})=>{const p=normPlate(c.plate)||"—";const o=byP[p]=byP[p]||{total:0,cats:{}};o.total+=share;o.cats[c.cat]=(o.cats[c.cat]||0)+share});
-  const allP=[...new Set(plates.concat(Object.keys(byP),Object.keys(rev)))].filter(Boolean).sort((a,b)=>(a==="UMUM")-(b==="UMUM")||a.localeCompare(b));
+  /* lori tanpa job dalam syarikat ini dan tiada jualan/kos bulan ini tidak dipaparkan */
+  const usedP=new Set(S.jobs.flatMap(j=>jobLorries(j)));
+  const allP=[...new Set(plates.filter(p=>usedP.has(p)).concat(Object.keys(byP),Object.keys(rev).filter(p=>rev[p])))].filter(Boolean).sort((a,b)=>(a==="UMUM")-(b==="UMUM")||a.localeCompare(b));
   const tot={rev:allP.reduce((a,p)=>a+(rev[p]||0),0),cost:inM.reduce((a,x)=>a+x.share,0)};
   main+=showP?`<div class="kpis"><div class="kpi static"><div class="l">Jualan</div><div class="v">${RM(tot.rev)}</div><div class="s">invois disahkan ${esc(monthName(m))}</div></div><div class="kpi static"><div class="l">Jumlah Kos</div><div class="v">${RM(tot.cost)}</div><div class="s">${inM.length} rekod</div></div><div class="kpi static"><div class="l">Untung Selepas Kos</div><div class="v" style="color:${tot.rev-tot.cost<0?"var(--bad)":"#2f855a"}">${RM(tot.rev-tot.cost)}</div><div class="s">sebelum gaji pemandu</div></div><div class="kpi static"><div class="l">Kos / Jualan</div><div class="v">${tot.rev?Math.round(tot.cost/tot.rev*100)+"%":"—"}</div></div></div>`
    :`<div class="kpis"><div class="kpi static"><div class="l">Jumlah Kos</div><div class="v">${RM(tot.cost)}</div><div class="s">${inM.length} rekod · ${esc(monthName(m))}</div></div></div>`;
