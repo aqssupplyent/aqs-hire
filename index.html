@@ -2034,12 +2034,15 @@ async function buildReport(m,scope){
   const salesOf=mm=>posted.filter(v=>String(v.date||"").startsWith(mm)).reduce((a,v)=>a+invCalc(v).total,0);
   const sales=salesOf(m),prevSales=salesOf(addMonths(m,-1));
   let collected=0;D.inv.forEach(v=>(v.payments||[]).forEach(p=>{if(inM(p.date))collected+=n(p.amount)}));
-  const open=posted.map(v=>({v,c:invCalc(v)})).filter(x=>x.c.due>0.005);
-  const age=x=>x.v.dueDate?Math.round((new Date(today+"T00:00:00")-new Date(x.v.dueDate+"T00:00:00"))/864e5):0;
+  /* hutang setakat akhir bulan laporan: invois bertarikh dalam/ sebelum bulan itu, bayaran selepas bulan itu tidak ditolak */
+  const asOf=today<per[1]?today:per[1];
+  const open=posted.filter(v=>v.date&&v.date<=per[1]).map(v=>{const c=invCalc(v);const pd=(v.payments||[]).filter(p=>!p.date||p.date<=per[1]).reduce((a,p)=>a+n(p.amount),0);return{v,c:Object.assign({},c,{due:Math.max(0,c.total-pd)})}}).filter(x=>x.c.due>0.005);
+  const age=x=>x.v.dueDate?Math.round((new Date(asOf+"T00:00:00")-new Date(x.v.dueDate+"T00:00:00"))/864e5):0;
   const overdue=open.filter(x=>age(x)>0);
   const doneM=D.jobs.filter(j=>j.status==="done"&&inM(j.endDate||(firstDO(j)||{}).date));
   const doM=[].concat(...D.jobs.map(j=>allDOs(j).filter(x=>inM(x.D.date)).map(x=>Object.assign({},j,{do:x.D}))));
-  const notInv=D.jobs.filter(j=>j.status==="done"&&!D.inv.some(v=>v.org===j.org&&v.jobId===j.id&&v.status!=="cancelled")).sort((a,b)=>(doNum(firstDO(a))||1e9)-(doNum(firstDO(b))||1e9));
+  const jDone=j=>j.endDate||(firstDO(j)||{}).date||j.startDate||"";
+  const notInv=D.jobs.filter(j=>j.status==="done"&&(!jDone(j)||jDone(j)<=per[1])&&!D.inv.some(v=>v.org===j.org&&v.jobId===j.id&&v.status!=="cancelled"&&(!v.date||v.date<=per[1]))).sort((a,b)=>(doNum(firstDO(a))||1e9)-(doNum(firstDO(b))||1e9));
   // jualan ikut lori
   const veh={};const V=p=>veh[p]=veh[p]||{sales:0,jobs:new Set(),cost:0,pay:0,drivers:new Set()};
   posted.filter(v=>String(v.date||"").startsWith(m)).forEach(v=>{const job=D.jobs.find(j=>j.org===v.org&&j.id===v.jobId);const drs=drsOf(v.org);
