@@ -2821,7 +2821,7 @@ const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
 const IM_URL="https://im-hydraulics.vercel.app/",IM_CFG={url:"https://zgpbkfkauobjxhhzjzxh.supabase.co",key:"sb_publishable_qsgzuzdC1zHljS34w2ujRA_zDmf1Cc2"};
 let imsb=null;const imClient=()=>imsb||(imsb=window.supabase.createClient(IM_CFG.url,IM_CFG.key,{auth:{storageKey:"sb-im-auth-token",autoRefreshToken:false,detectSessionInUrl:false}}));
 const imSso=v=>{try{if(v===undefined)return localStorage.getItem("im-sso")||"";localStorage.setItem("im-sso",v)}catch(e){return""}};
-const imOk=()=>/^(admin|staff)$/.test(imSso());
+const imOk=()=>/^(admin|staff)$/.test(imSso());let imPending=null;
 async function imSignIn(email,password){let v="fail";try{const c=imClient(),r=await Promise.race([c.auth.signInWithPassword({email,password}),new Promise(z=>setTimeout(()=>z({error:{message:"timeout"}}),6000))]);
   if(r&&!r.error&&r.data&&r.data.user){v="staff";try{const p=await c.from("profiles").select("role").eq("id",r.data.user.id).single();if(p.data&&p.data.role==="owner")v="admin"}catch(e){}}}catch(e){}
   imSso(v);return v!=="fail"}
@@ -2860,7 +2860,7 @@ function loginView(mode,msg){try{markBoot()}catch(e){}
   const fg=$("#l-forgot");if(fg)fg.onclick=()=>loginView("forgot");const bk=$("#l-back");if(bk)bk.onclick=()=>loginView("login");
   f.onsubmit=async e=>{e.preventDefault();er.textContent="";const b=f.querySelector("button[type=submit]");b.disabled=true;
     try{
-      if(mode==="login"){const em=$("#l-email").value.trim(),pw=$("#l-pwd").value;writeOrg("");const[{error},im]=await Promise.all([sb.auth.signInWithPassword({email:em,password:pw}),imSignIn(em,pw)]);if(error){if(im){await openIM(false);return}throw error}}
+      if(mode==="login"){const em=$("#l-email").value.trim(),pw=$("#l-pwd").value;writeOrg("");imPending=imSignIn(em,pw);const[{error},im]=await Promise.all([sb.auth.signInWithPassword({email:em,password:pw}),imPending]);if(error){if(im){await openIM(false);return}throw error}}
       else if(mode==="forgot"){const{error}=await sb.auth.resetPasswordForEmail($("#l-email").value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;er.style.color="var(--ok)";er.textContent="Pautan dihantar. Semak e-mel anda."}
       else{const{error}=await sb.auth.updateUser({password:$("#l-pwd").value});if(error)throw error;history.replaceState(null,"",location.pathname);location.reload()}
     }catch(x){er.style.color="";const m=x.message||"";er.textContent=/Invalid login/i.test(m)?"E-mel atau kata laluan salah.":/logins are disabled/i.test(m)?"Log masuk e-mel dimatikan di Supabase. Pentadbir perlu hidupkan Authentication → Sign In / Providers → Email.":/not confirmed/i.test(m)?"E-mel belum disahkan. Pentadbir perlu tanda Auto Confirm User atau sahkan pengguna di Supabase.":(m||"Gagal. Cuba lagi.")}
@@ -2892,6 +2892,7 @@ async function start(session){try{markBoot()}catch(e){}
   $("#who").innerHTML=langBtn()+`<span class="em">${esc(S.userName)}</span><button data-act="logout">Log Keluar</button>`;
   S.db=makeDB(sb);
   S.sb=sb;
+  if(imPending){try{await imPending}catch(e){}imPending=null}
   let multi=false;
   try{let{data:mem,error}=await sb.from("members").select("org,role,name,perms").eq("email",String(S.userName).toLowerCase());if(error)({data:mem,error}=await sb.from("members").select("org,role,name").eq("email",String(S.userName).toLowerCase()));
     if(!error){multi=true;const{data:orgs}=await sb.from("orgs").select("id,name");
