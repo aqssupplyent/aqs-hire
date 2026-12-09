@@ -525,7 +525,7 @@ EN_RX.push([/^Gaji \(([\d.]+)%\)$/,"Pay ($1%)"],[/^Jumlah Gaji \(([\d.]+)%\)$/,"
 EN_RX.push([/^(\d+) invois sub \/ vendor belum dibayar · (.+)$/,"$1 unpaid subcontractor / vendor invoices · $2"],[/^Perlu dibayar: (.*)$/,"To pay: $1"],[/^Tempoh (.+)$/,"Due $1"],[/^Belum ada invois dari (.+)\. Muat naik invois \(gambar atau PDF\) yang vendor hantar supaya bayaran kepada mereka dapat dijejak\.$/,"No invoice from $1 yet. Upload the invoice (photo or PDF) the vendor sent so payments to them can be tracked."],[/^Invois pelanggan (.+) − Kos sub (.+) =$/,"Customer invoices $1 − Sub cost $2 ="],[/^Untung (.+)$/,"Profit $1"]);
 EN_RX.push([/^Load (\d+)$/,"Load $1"],[/^Barang (\d+)$/,"Item $1"]);
 EN_RX.push([/^Semua Bulan \((\d+)\)$/,"All Months ($1)"]);
-EN_RX.push([/^Invois pelanggan job ini (.+) − Kos sub job ini (.+) =$/,"This job's customer invoices $1 − This job's sub cost $2 ="],[/^(\d+) job · job ini (.+)$/,"$1 jobs · this job $2"]);
+EN_RX.unshift([/^Invois pelanggan job ini (.+) − Kos sub job ini (.+) =$/,"This job's customer invoices $1 − This job's sub cost $2 ="],[/^(\d+) job · job ini (.+)$/,"$1 jobs · this job $2"]);
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
