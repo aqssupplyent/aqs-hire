@@ -2815,7 +2815,7 @@ const CFG=window.AQS_CONFIG||{};
 if(!window.supabase||!CFG.SUPABASE_URL||/YOUR-PROJECT/.test(CFG.SUPABASE_URL)){
   $("#main").innerHTML=emptyBox("Sistem Belum Disambungkan","Isi SUPABASE_URL dan SUPABASE_ANON_KEY dalam fail config.js, kemudian muat semula halaman.");
 }else{
-if(/[?&]keluar\b/.test(location.search)){try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.removeItem("im-sso")}catch(e){}history.replaceState(null,"",location.pathname)}
+if(/[?&]keluar\b/.test(location.search)){try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.removeItem("im-sso");localStorage.removeItem("aqs-org")}catch(e){}history.replaceState(null,"",location.pathname)}
 const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
 /* IM Hydraulics: projek Supabase berasingan. Admin log masuk sekali di sini; sesi IM diserahkan kepada laman IM. */
 const IM_URL="https://im-hydraulics.vercel.app/",IM_CFG={url:"https://zgpbkfkauobjxhhzjzxh.supabase.co",key:"sb_publishable_qsgzuzdC1zHljS34w2ujRA_zDmf1Cc2"};
@@ -2844,7 +2844,7 @@ ACT.logout=async(d,btn)=>{if(btn){btn.disabled=true;btn.textContent="…"}writeD
   try{await Promise.race([sb.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
   sb.auth.signOut().catch(()=>{});
-  const hadIM=imOk();imSso("");if(hadIM){location.replace(IM_URL+"#keluar");return}
+  writeOrg("");const hadIM=imOk();imSso("");if(hadIM){location.replace(IM_URL+"#keluar");return}
   location.replace(location.pathname)};
 function loginView(mode,msg){try{markBoot()}catch(e){}
   $("#cp").innerHTML="";$("#nav").innerHTML="";$("#who").innerHTML=langBtn();
@@ -2860,7 +2860,7 @@ function loginView(mode,msg){try{markBoot()}catch(e){}
   const fg=$("#l-forgot");if(fg)fg.onclick=()=>loginView("forgot");const bk=$("#l-back");if(bk)bk.onclick=()=>loginView("login");
   f.onsubmit=async e=>{e.preventDefault();er.textContent="";const b=f.querySelector("button[type=submit]");b.disabled=true;
     try{
-      if(mode==="login"){const em=$("#l-email").value.trim(),pw=$("#l-pwd").value;const[{error},im]=await Promise.all([sb.auth.signInWithPassword({email:em,password:pw}),imSignIn(em,pw)]);if(error){if(im){await openIM(false);return}throw error}}
+      if(mode==="login"){const em=$("#l-email").value.trim(),pw=$("#l-pwd").value;writeOrg("");const[{error},im]=await Promise.all([sb.auth.signInWithPassword({email:em,password:pw}),imSignIn(em,pw)]);if(error){if(im){await openIM(false);return}throw error}}
       else if(mode==="forgot"){const{error}=await sb.auth.resetPasswordForEmail($("#l-email").value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;er.style.color="var(--ok)";er.textContent="Pautan dihantar. Semak e-mel anda."}
       else{const{error}=await sb.auth.updateUser({password:$("#l-pwd").value});if(error)throw error;history.replaceState(null,"",location.pathname);location.reload()}
     }catch(x){er.style.color="";const m=x.message||"";er.textContent=/Invalid login/i.test(m)?"E-mel atau kata laluan salah.":/logins are disabled/i.test(m)?"Log masuk e-mel dimatikan di Supabase. Pentadbir perlu hidupkan Authentication → Sign In / Providers → Email.":/not confirmed/i.test(m)?"E-mel belum disahkan. Pentadbir perlu tanda Auto Confirm User atau sahkan pengguna di Supabase.":(m||"Gagal. Cuba lagi.")}
