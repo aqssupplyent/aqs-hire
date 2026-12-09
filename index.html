@@ -2851,7 +2851,7 @@ function loginView(mode,msg){try{markBoot()}catch(e){}
     b.disabled=false};
   const first=f.querySelector("input");first&&first.focus();
 }
-function readOrg(){try{return localStorage.getItem("aqs-org")||""}catch(e){return""}}
+function readOrg(){try{if(/[?&]pilih\b/.test(location.search)){localStorage.removeItem("aqs-org");history.replaceState(null,"",location.pathname+location.hash)}return localStorage.getItem("aqs-org")||""}catch(e){return""}}
 function writeOrg(v){try{v?localStorage.setItem("aqs-org",v):localStorage.removeItem("aqs-org")}catch(e){}}
 function orgPicker(){
   $("#cp").innerHTML=`<div class="crumb"><span>Pilih Syarikat</span></div>`;$("#nav").innerHTML="";
