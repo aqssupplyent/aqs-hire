@@ -20,6 +20,7 @@
 <meta property="og:image:height" content="630">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>try{var t=localStorage.getItem('aqs-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 /* Layout: top app bar + control panel (breadcrumb, actions, status steps) over a list or a document "sheet" with an activity log beneath, like an ERP back office. */
 :root{
@@ -378,6 +379,7 @@ select option{background:var(--surface);color:var(--ink)}
 html,body{margin:0}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 [hidden]{display:none!important}
+.thbtn{display:inline-flex;align-items:center;gap:2px}@media(max-width:700px){.thbtn .thl{display:none}}
 .langbtn{display:inline-flex;gap:3px;align-items:center}.langbtn b{font-weight:500;opacity:.55}.langbtn b.on{opacity:1;font-weight:700}.langbtn span{opacity:.4}
 .who button{margin-left:8px;background:transparent;border:1px solid rgba(255,255,255,.3);color:inherit;border-radius:5px;padding:2px 8px;cursor:pointer;font-size:12px}
 .login{max-width:380px;margin:40px auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px}
@@ -552,7 +554,11 @@ if(LANG==="en"){
   const go=()=>{translateTree(document.body);mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:TR_ATTRS})};
   document.body?go():document.addEventListener("DOMContentLoaded",go);
 }
-function langBtn(){return `<button type="button" class="langbtn" data-act="lang" title="${LANG==="en"?"Tukar ke Bahasa Melayu":"Switch to English"}" data-notr><b class="${LANG==="ms"?"on":""}">BM</b><span>|</span><b class="${LANG==="en"?"on":""}">EN</b></button>`}
+function thGet(){try{const t=localStorage.getItem("aqs-theme");return t==="light"||t==="dark"?t:"auto"}catch(e){return"auto"}}
+function thInner(t){const ms=LANG!=="en";return ({auto:"◐",light:"☀",dark:"☾"})[t]+`<span class="thl"> ${({auto:"Auto",light:ms?"Cerah":"Light",dark:ms?"Gelap":"Dark"})[t]}</span>`}
+function thTitle(t){const ms=LANG!=="en";return (ms?"Tema: ":"Theme: ")+({auto:ms?"Ikut peranti":"Follow device",light:ms?"Cerah":"Light",dark:ms?"Gelap":"Dark"})[t]}
+function thBtn(){const t=thGet();return `<button type="button" class="thbtn" data-act="thm" data-notr title="${thTitle(t)}">${thInner(t)}</button>`}
+function langBtn(){return thBtn()+`<button type="button" class="langbtn" data-act="lang" title="${LANG==="en"?"Tukar ke Bahasa Melayu":"Switch to English"}" data-notr><b class="${LANG==="ms"?"on":""}">BM</b><span>|</span><b class="${LANG==="en"?"on":""}">EN</b></button>`}
 
 /* ---------- utils ---------- */
 const $=s=>document.querySelector(s);
@@ -1406,6 +1412,7 @@ ACT.docdel=d=>modal("Buang Salinan?","<p>Fail salinan dokumen ini akan dipadam. 
   const o=((form.data.docs||{})[d.k])||{};if(o.path){await S.sb.storage.from("docs").remove([o.path]).catch(()=>{})}delete o.path;delete o.file;form.dirty=true;render()},true);
 
 ACT.asettab=d=>{S.asetTab=d.k;S.q.aset="";render()};
+ACT.thm=()=>{const n=({auto:"light",light:"dark",dark:"auto"})[thGet()];try{n==="auto"?localStorage.removeItem("aqs-theme"):localStorage.setItem("aqs-theme",n)}catch(e){}n==="auto"?document.documentElement.removeAttribute("data-theme"):document.documentElement.setAttribute("data-theme",n);document.querySelectorAll(".thbtn").forEach(b=>{b.innerHTML=thInner(n);b.title=thTitle(n)});toast(thTitle(n))};
 ACT.lang=()=>{try{localStorage.setItem("aqs-lang",LANG==="en"?"ms":"en")}catch(e){}location.reload()};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;const f=ACT[a.dataset.act];if(!f)return;e.preventDefault();f(a.dataset,a)});
 function guardDirty(){if(form&&form.dirty&&form.kind!=="company"){toast("Simpan atau buang perubahan dahulu.");return true}return false}
