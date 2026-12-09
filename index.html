@@ -1880,7 +1880,6 @@ const vbillJobs=c=>Array.isArray(c.jobIds)?c.jobIds:(c.jobId?[c.jobId]:[]);
 const canKos=()=>!S.isDriver&&(!S.isStaff||myPerms().includes("kos"));
 const VPAY={unpaid:["Belum Dibayar","p-amber"],paid:["Dibayar","p-ok"]};
 const jobVBills=id=>(S.cost.rows||[]).filter(c=>isVBill(c)&&vbillJobs(c).includes(id));
-const vbShare=c=>n(c.amount)/Math.max(1,vbillJobs(c).length);
 /* buka tetingkap dahulu (masih dalam sentuhan pengguna) supaya iPad/iPhone tidak menyekatnya */
 async function openDoc(path){const w=window.open("","_blank");const{data,error}=await S.sb.storage.from("docs").createSignedUrl(path,600);if(error||!data){if(w)w.close();toast("Fail tidak dapat dibuka.");return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
 ACT.vbillview=d=>{const c=(S.cost.rows||[]).find(x=>x.id===d.id);if(c&&c.receipt&&c.receipt.path)openDoc(c.receipt.path)};
@@ -1890,11 +1889,14 @@ function vbillRows(B,jobCol){return `<div class="tbl-wrap"><table><thead><tr><th
   return `<tr class="click" data-act="vbilledit" data-id="${esc(c.id)}"><td>${esc(c.vendorName||"—")}</td><td class="mono">${esc(c.billNo||"—")}</td><td class="num">${dmy(c.date)}</td>${jobCol?`<td class="mono"><small>${esc(js.join(", ")||"—")}</small></td>`:""}<td class="r num">${RM(c.amount)}${vbillJobs(c).length>1&&!jobCol?`<br><small style="color:var(--muted)">${vbillJobs(c).length} job</small>`:""}</td><td>${pill(VPAY[P.status==="paid"?"paid":"unpaid"])}${P.status==="paid"&&P.date?`<br><small style="color:var(--muted)">${dmy(P.date)}${P.ref?" · "+esc(P.ref):""}</small>`:c.dueDate?`<br><small style="color:var(--muted)">Tempoh ${dmy(c.dueDate)}</small>`:""}</td><td>${c.receipt&&c.receipt.path?`<button class="btn sm" data-act="vbillview" data-id="${esc(c.id)}">Lihat Invois</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`}
 function vbillBox(F){const d=F.data;if(d.fleet!=="vendor"||!F.id||!canKos()||S.vendorToken||S.picToken)return"";const C=S.cost;if(!C.rows&&!C.loading&&!C.err)loadCosts().then(render);
   const B=jobVBills(F.id).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
-  const sales=S.invoices.filter(i=>i.jobId===F.id&&i.status!=="cancelled").reduce((a,i)=>a+invCalc(i).total,0),cost=B.reduce((a,c)=>a+vbShare(c),0);
+  /* invois sub yang meliputi beberapa job: kira untung untuk semua job itu bersama (jumlah penuh invois sub) */
+  const JS=[...new Set([F.id].concat(...B.map(vbillJobs)))],multiJ=JS.length>1;
+  const sales=S.invoices.filter(i=>JS.includes(i.jobId)&&i.status!=="cancelled").reduce((a,i)=>a+invCalc(i).total,0),cost=B.reduce((a,c)=>a+n(c.amount),0);
+  const jl=multiJ?` (${JS.length} job: ${JS.map(id=>esc((byId("jobs",id)||{}).no||"?")).join(", ")})`:"";
   const unpaid=B.filter(c=>(c.pay||{}).status!=="paid").reduce((a,c)=>a+n(c.amount),0);
   return `<section class="vbill"><div class="sheet-head"><h3 class="sec" style="margin:0">Invois dari Sub / Vendor</h3>${S.canWrite&&C.rows?`<button class="btn sm pri" data-act="vbillnew" data-id="${esc(F.id)}">+ Muat Naik Invois Sub</button>`:""}</div>
    ${C.err?`<p class="donote">${esc(C.err)}</p>`:!C.rows?`<p class="donote">Memuatkan…</p>`:B.length?vbillRows(B,false):`<p class="donote">Belum ada invois dari ${esc(d.vendorName||"vendor")}. Muat naik invois (gambar atau PDF) yang vendor hantar supaya bayaran kepada mereka dapat dijejak.</p>`}
-   ${B.length?`<div class="vbsum">${unpaid>0?`<span>Perlu dibayar: <b>${RM(unpaid)}</b></span>`:`<span style="color:#2f855a">Semua invois sub sudah dibayar</span>`}${!S.isStaff?`<span>Invois pelanggan ${RM(sales)} − Kos sub ${RM(cost)} = <b style="color:${sales-cost<0?"var(--bad)":"#2f855a"}">Untung ${RM(sales-cost)}</b></span>`:""}</div>`:""}</section>`}
+   ${B.length?`<div class="vbsum">${unpaid>0?`<span>Perlu dibayar: <b>${RM(unpaid)}</b></span>`:`<span style="color:#2f855a">Semua invois sub sudah dibayar</span>`}${!S.isStaff?`<span>Invois pelanggan${jl} ${RM(sales)} − Kos sub ${RM(cost)} = <b style="color:${sales-cost<0?"var(--bad)":"#2f855a"}">Untung ${RM(sales-cost)}</b></span>`:""}</div>`:""}</section>`}
 function vbillDueBox(){const L=(S.cost.rows||[]).filter(c=>isVBill(c)&&(c.pay||{}).status!=="paid").sort((a,b)=>(a.dueDate||a.date||"").localeCompare(b.dueDate||b.date||""));if(!L.length)return"";
   return `<div class="reqbox"><b>${L.length} invois sub / vendor belum dibayar · ${RM(L.reduce((a,c)=>a+n(c.amount),0))}</b><div style="margin-top:8px">${vbillRows(L,true)}</div></div>`}
 function vbillModal(c,jobId){const isNew=!c;const j=byId("jobs",jobId)||{};
