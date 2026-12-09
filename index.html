@@ -2825,7 +2825,7 @@ if(!window.supabase||!CFG.SUPABASE_URL||/YOUR-PROJECT/.test(CFG.SUPABASE_URL)){
 if(/[?&]keluar\b/.test(location.search)){try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.removeItem("im-sso");localStorage.removeItem("aqs-org")}catch(e){}history.replaceState(null,"",location.pathname)}
 const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
 /* IM Hydraulics: projek Supabase berasingan. Admin log masuk sekali di sini; sesi IM diserahkan kepada laman IM. */
-const IM_URL="https://im-hydraulics.vercel.app/",IM_CFG={url:"https://zgpbkfkauobjxhhzjzxh.supabase.co",key:"sb_publishable_qsgzuzdC1zHljS34w2ujRA_zDmf1Cc2"};
+const IM_URL="https://aqssupplyent.github.io/aqs-hire/im/",IM_CFG={url:"https://zgpbkfkauobjxhhzjzxh.supabase.co",key:"sb_publishable_qsgzuzdC1zHljS34w2ujRA_zDmf1Cc2"};
 let imsb=null;const imClient=()=>imsb||(imsb=window.supabase.createClient(IM_CFG.url,IM_CFG.key,{auth:{storageKey:"sb-im-auth-token",autoRefreshToken:false,detectSessionInUrl:false}}));
 const imSso=v=>{try{if(v===undefined)return localStorage.getItem("im-sso")||"";localStorage.setItem("im-sso",v)}catch(e){return""}};
 const imOk=()=>/^(admin|staff)$/.test(imSso());let imPending=null;
