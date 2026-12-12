@@ -1102,7 +1102,7 @@ document.addEventListener("input",e=>{
   if(t.dataset.f){const k=t.dataset.f;form.data[k]=t.type==="checkbox"?t.checked:(t.type==="number"?(t.value===""?"":n(t.value)):t.value);markDirty();refreshTotals();return}
   if(t.dataset.doc){const docs=form.data.docs=form.data.docs||{};const o=docs[t.dataset.doc]=docs[t.dataset.doc]||{};o[t.dataset.dk]=t.dataset.dk==="no"?t.value.toUpperCase():t.value;markDirty();
     if(t.dataset.dk==="expiry"){const cell=document.getElementById("dst-"+t.dataset.doc);if(cell)cell.innerHTML=docPill(docState(validDate(t.value)?o:Object.assign({},o,{expiry:""}),(DOC_DRIVER.find(x=>x[0]===t.dataset.doc)||[])[2]))}return}
-  if(t.dataset.lf){if(t.tagName==="TEXTAREA")growTA(t);const l=form.data.lines[+t.dataset.l];const k=t.dataset.lf;l[k]=t.type==="number"?(t.value===""?"":n(t.value)):t.value;markDirty();refreshTotals()}
+  if(t.dataset.lf){if(t.tagName==="TEXTAREA")growTA(t);const l=form.data.lines[+t.dataset.l];const k=t.dataset.lf;if(k==="vPlate"&&l&&l._vpOld===undefined)l._vpOld=normPlate(l.vPlate||"");l[k]=t.type==="number"?(t.value===""?"":n(t.value)):t.value;markDirty();refreshTotals()}
 });
 document.addEventListener("change",e=>{
   const t=e.target;
@@ -1115,6 +1115,7 @@ document.addEventListener("change",e=>{
     return}
   if(!form)return;
   if(t.id==="f-logo"&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);form.data.logo=c.toDataURL("image/png");form.dirty=true;render()};im.onerror=()=>toast("Fail itu bukan gambar yang sah.");im.src=fr.result};fr.readAsDataURL(t.files[0]);return}
+  if(t.dataset.lf==="vPlate"&&form){const l=form.data.lines[+t.dataset.l];if(l){const old=l._vpOld||"";l.vPlate=normPlate(t.value);l.desc=vDesc(l,old);delete l._vpOld;form.dirty=true;render()}return}
   if(t.dataset.lf==="assetId"){const l=form.data.lines[+t.dataset.l];l.assetId=t.value;form.dirty=true;const a=byId("assets",t.value);if(form.kind==="job"&&a&&a.plate&&form.data.fleet!=="vendor"){const dv=drivers().find(x=>x.plate&&normPlate(x.plate)===normPlate(a.plate));const d=form.data;if(dv&&dv.id!==d.driverId&&d.driverId&&!(d.driverIds||[]).includes(dv.id)){d.driverIds=(d.driverIds||[]).concat(dv.id);syncDrvText(d);toast(dv.name+" ditambah sebagai pemandu")}else if(dv&&!d.driverId){d.driverId=dv.id;applyDriver(d,dv)}}if(a){l.desc=buildDesc(a,lineContext(),l.desc);l.unit=a.unit||l.unit;if(form.kind==="invoice")l.rate=n(a.rate)}render();return}
   if(t.dataset.drv2!==undefined&&form.kind==="job"){const d=form.data,ex=(Array.isArray(d.driverIds)?d.driverIds:[]).filter(x=>x!==d.driverId);ex[+t.dataset.drv2]=t.value;d.driverIds=[...new Set(ex.filter(Boolean))];syncDrvText(d);form.dirty=true;render();return}
   if(t.dataset.drop!==undefined&&form.kind==="job"){if(syncRoutes(form.data)){form.dirty=true;render()}return}
@@ -1477,7 +1478,7 @@ ACT.jobst=async d=>{
 ACT.mkinv=async()=>{
   const j=form.data,C=S.company;if(!j.customerId){toast("Pilih pelanggan dahulu.");return}const id=newId("invoices");
   const already=S.invoices.filter(i=>i.jobId===form.id&&i.status!=="cancelled").length;
-  const inv={no:"",ref:j.po?j.po:"",jobId:form.id,customerId:j.customerId,date:todayISO(),dueDate:addDays(todayISO(),C.terms??15),status:"draft",taxRate:0,lines:clone(j.lines).map(l=>{if(l.type!=="note"){const a=byId("assets",l.assetId);l.rate=a?n(a.rate):n(l.rate)}return l}),payments:[],notes:"",log:[logEntry("Invois draf dicipta daripada "+j.no)],createdAt:new Date().toISOString()};
+  const inv={no:"",ref:j.po?j.po:"",jobId:form.id,customerId:j.customerId,date:todayISO(),dueDate:addDays(todayISO(),C.terms??15),status:"draft",taxRate:0,lines:clone(j.lines).map(l=>{if(l.type!=="note"){const a=byId("assets",l.assetId);l.rate=a?n(a.rate):n(l.rate);if(isVLine(l))l.desc=vDesc(l)}delete l._vpOld;return l}),payments:[],notes:"",log:[logEntry("Invois draf dicipta daripada "+j.no)],createdAt:new Date().toISOString()};
   if(n(j.offerPrice)>0){const l=inv.lines.find(x=>x.type!=="note");if(l){const k=n(l.qty)*n(l.dur)||1;if(!n(l.qty))l.qty=1;if(!n(l.dur))l.dur=1;l.rate=Math.round(n(j.offerPrice)/k*100)/100}}
   if(j.example)inv.example=true;
   const DOs=allDOs(j);
@@ -2217,7 +2218,11 @@ ACT.loaddel=d=>{if(!form)return;const P=loadParts(form);P.splice(+d.k,1);form._l
 ACT.dropadd=()=>{if(!form)return;const P=dropParts(form);form._dropN=P.length+1;render();const el=document.getElementById("f-drop-"+P.length);if(el)el.focus()};
 ACT.dropdel=d=>{if(!form)return;const P=dropParts(form);P.splice(+d.k,1);form._dropN=Math.max(1,P.length);form.data.dropoff=P.filter(Boolean).join(" & ");form.dirty=true;syncRoutes(form.data);render()};
 const DRV_PREFIX="JD";
-const isVLine=l=>l&&l.assetId==="VENDOR";const hasVLine=j=>!!j&&(j.lines||[]).some(isVLine);
+const isVLine=l=>l&&l.assetId==="VENDOR";
+/* keterangan baris lori sewa: pastikan no. lori sewa tertulis, cth. "Rental of lorry crane (WC 4090 Q)" */
+function vDesc(l,old){const P=normPlate(l.vPlate||"");let d=String(l.desc||"");if(!isVLine(l)||!P)return d;
+  if(old&&normPlate(old)!==P&&d.includes("("+old+")"))return d.replace("("+old+")","("+P+")");if(normPlate(d).includes(P))return d;
+  const parts=d.split("\n");let f=parts[0]||"";if(/\(([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/i.test(f))f=f.replace(/\(([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/i,"("+P+")");else f=(f.trim()?f.trim()+" ":"")+"("+P+")";parts[0]=f;return parts.join("\n")}const hasVLine=j=>!!j&&(j.lines||[]).some(isVLine);
 function jobLorries(j){if(j.fleet==="vendor")return["VENDOR"];const N=x=>String(x||"").toUpperCase().replace(/\s+/g," ").trim();const out=[jobLorry(j)];
   jobDrvIds(j).forEach(id=>{const d=drivers().find(x=>x.id===id);if(d&&d.plate)out.push(N(d.plate))});
   (j.lines||[]).forEach(l=>{if(isVLine(l)){out.push("VENDOR");return}const a=byId("assets",l.assetId);if(a&&a.plate)out.push(N(a.plate))});
@@ -2758,7 +2763,7 @@ const NAVY_CSS=`.page.invnavy{width:210mm;min-height:297mm;margin:10mm auto;back
 .invnavy .foot{position:absolute;left:14mm;right:14mm;bottom:10mm;background:var(--nv);color:var(--gd);font-size:9.5px;padding:1mm 4mm;display:flex;justify-content:space-between}
 @media print{.page.invnavy{margin:0!important}}`;
 function invTemplate(){const t=S.company.invTemplate;return t==="classic"||t==="navy"?t:(isAqs()?"classic":"navy")}
-function invoiceHTML(v){const j=byId("jobs",v.jobId);const DOs=allDOs(j);const withDo=DOs.length>0,T=DOs.length+1;const NAVY=invTemplate()==="navy";const invoicePage=NAVY?invoicePageNavy:invoicePage0;return docShell((v.no||"Draft Invoice")+(withDo?" + DO "+DOs.map(x=>x.D.no).join(", "):""),(NAVY?NAVY_CSS:INV_CSS)+(withDo?DO_CSS:""),withDo?invoicePage(v).replace("Page 1 / 1","Page 1 / "+T)+DOs.map((x,i)=>doPage(j,x.D).replace("Digitally signed delivery order ·","Page "+(i+2)+" / "+T+" · Digitally signed delivery order ·")).join(""):invoicePage(v))
+function invoiceHTML(v){const j=byId("jobs",v.jobId);const vf=Object.assign({},v,{lines:(v.lines||[]).map(l=>isVLine(l)?Object.assign({},l,{desc:vDesc(l)}):l)});const DOs=allDOs(j);const withDo=DOs.length>0,T=DOs.length+1;const NAVY=invTemplate()==="navy";const invoicePage=NAVY?invoicePageNavy:invoicePage0;return docShell((v.no||"Draft Invoice")+(withDo?" + DO "+DOs.map(x=>x.D.no).join(", "):""),(NAVY?NAVY_CSS:INV_CSS)+(withDo?DO_CSS:""),withDo?invoicePage(vf).replace("Page 1 / 1","Page 1 / "+T)+DOs.map((x,i)=>doPage(j,x.D).replace("Digitally signed delivery order ·","Page "+(i+2)+" / "+T+" · Digitally signed delivery order ·")).join(""):invoicePage(vf))
 }
 ACT.dlinv=async(d,btn)=>{const name=(form.data.no||"invois-draf").replace(/\//g,"-");await downloadPDF(invoiceHTML(form.data),name+".pdf",btn)};
 const H2P_URL="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
