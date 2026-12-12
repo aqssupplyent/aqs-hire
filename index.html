@@ -2285,16 +2285,19 @@ function setDO(data,k,D){if(k){data.doX=Object.assign({},data.doX||{});data.doX[
 const getDraft=(j,k)=>k?((j.doDraftX||{})[k]):j.doDraft;
 function setDraft(data,k,D){if(k){data.doDraftX=Object.assign({},data.doDraftX||{});if(D)data.doDraftX[k]=D;else delete data.doDraftX[k]}else{if(D)data.doDraft=D;else delete data.doDraft}}
 const slotFor=(j,drv)=>drv&&extraDrv(j).includes(drv)?drv:"";
-const doSlots=j=>[""].concat(extraDrv(j));
+/* DO lori sewa dalam job lori sendiri: slot "V:<no. lori sewa>" */
+const isVSlot=k=>/^V:/.test(String(k||""));
+const vSlots=j=>j&&j.fleet!=="vendor"?[...new Set((j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate)).map(l=>"V:"+normPlate(l.vPlate)))]:[];
+const doSlots=j=>[""].concat(extraDrv(j),vSlots(j));
 const doNum=D=>+String((D&&D.no)||"").replace(/\D/g,"")||0;
 function allDOs(j){if(!j)return[];const L=[];if(isSigned(j.do))L.push({k:"",D:j.do});const X=j.doX||{};Object.keys(X).forEach(k=>{if(isSigned(X[k]))L.push({k,D:X[k]})});return L.sort((a,b)=>(doNum(a.D)||1e12)-(doNum(b.D)||1e12))}
 const anyDO=j=>allDOs(j).length>0;
 const doAllDone=j=>doSlots(j).every(k=>isSigned(getDO(j,k)));
 const doNos=j=>allDOs(j).map(x=>x.D.no).join(", ");
 const firstDO=j=>(allDOs(j)[0]||{}).D;
-const slotDrv=(j,k)=>k||j.driverId||"";
-const slotLabel=(j,k)=>{const dv=drivers().find(x=>x.id===slotDrv(j,k));return dv?dv.name+(dv.plate?" ("+dv.plate+")":""):""};
-const multiDO=j=>extraDrv(j).length>0||Object.keys(j.doX||{}).length>0;
+const slotDrv=(j,k)=>isVSlot(k)?"":(k||j.driverId||"");
+const slotLabel=(j,k)=>{if(isVSlot(k))return "LORI SEWA ("+String(k).slice(2)+")";const dv=drivers().find(x=>x.id===slotDrv(j,k));return dv?dv.name+(dv.plate?" ("+dv.plate+")":""):""};
+const multiDO=j=>extraDrv(j).length>0||vSlots(j).length>0||Object.keys(j.doX||{}).length>0;
 function nextDoNo(){let mx=Math.max(0,(n(S.company.doNext)||(isAqs()?20164:1))-1);S.jobs.forEach(j=>{allDOs(j).forEach(x=>{if(doNum(x.D))mx=Math.max(mx,doNum(x.D))})});return String(mx+1).padStart(n(S.company.doPad)||0,"0")}
 function jobPlate(j){for(const l of j.lines||[]){const a=byId("assets",l.assetId);if(a&&a.plate)return a.plate;const m=/\(([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/.exec(String(l.desc||"").toUpperCase());if(m)return m[1]}const m=/\b([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\b/.exec(String(j.vehicle||"").toUpperCase());return m?m[1]:""}
 function sigPad(canvas){
@@ -2317,14 +2320,14 @@ function doItemsHTML(){return DOF.D.items.map((it,i)=>`<div class="doitem"><div 
   <label for="di-d-${i}">Keterangan</label><textarea id="di-d-${i}" rows="2" data-di="${i}" data-dk="desc" placeholder="cth. Kabel (stay site sampai siap)">${esc(it.desc)}</textarea>
   <label for="di-q-${i}">Kuantiti</label><input id="di-q-${i}" data-di="${i}" data-dk="qty" value="${esc(it.qty)}" placeholder="cth. 3 DRUM"></div>`).join("")}
 function growDO(){document.querySelectorAll(".doitem textarea").forEach(growTA)}
-const slotOfD=(j,d)=>d&&d.s!=null&&d.s!==undefined&&(d.s===""||extraDrv(j).includes(d.s))?d.s:(S.isDriver?slotFor(j,curDriverId()):"");
+const slotOfD=(j,d)=>d&&d.s!=null&&d.s!==undefined&&(d.s===""||extraDrv(j).includes(d.s)||vSlots(j).includes(d.s))?d.s:(S.isDriver?slotFor(j,curDriverId()):"");
 ACT.dofill=d=>{
   const j=byId("jobs",d.id);if(!j)return;
   const clean=t=>String(t||"").replace(/\(.*?\)/g,"").trim();
   const vend=j.fleet==="vendor"||!!S.vendorToken;const k=S.vendorToken?"":slotOfD(j,d);
   if(isSigned(getDO(j,k))){toast("DO untuk kenderaan ini sudah dihantar.");return}
-  const sdv=drivers().find(x=>x.id===(k||(S.isDriver?curDriverId():"")||j.driverId))||{};
-  DOF={id:d.id,k,D:{date:todayISO(),lorryReg:(vend&&j.vendorPlate)||(multiDO(j)&&sdv.plate)||jobPlate(j)||sdv.plate||"",customerPo:j.po||"",items:loadItems(j.load),timeFrom:to24(j.time),timeTo:"",from:j.pickup||"",to:j.dropoff||"",rname:clean(j.supervisor),ric:"",iname:(vend&&j.vendorDriver)||(k?driverName(k):"")||driverName(curDriverId())||driverName(j.driverId)||clean(j.operator)||(S.me&&S.me.name)||""}};
+  const vk=isVSlot(k);const sdv=vk?{}:drivers().find(x=>x.id===(k||(S.isDriver?curDriverId():"")||j.driverId))||{};
+  DOF={id:d.id,k,D:{date:todayISO(),lorryReg:(vk&&String(k).slice(2))||(vend&&j.vendorPlate)||(multiDO(j)&&sdv.plate)||jobPlate(j)||sdv.plate||"",customerPo:j.po||"",items:loadItems(j.load),timeFrom:to24(j.time),timeTo:"",from:j.pickup||"",to:j.dropoff||"",rname:clean(j.supervisor),ric:"",iname:vk?"":(vend&&j.vendorDriver)||(k?driverName(k):"")||driverName(curDriverId())||driverName(j.driverId)||clean(j.operator)||(S.me&&S.me.name)||""}};
   const D=DOF.D,f=(k,label,type,ph)=>`<div><label for="do-${k}">${label}</label><input id="do-${k}" type="${type||"text"}" data-dof="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"></div>`;
   $("#overlay").innerHTML=`<div class="dosheet" role="dialog" aria-modal="true" aria-label="Delivery Order"><div class="in">
    <div class="dotop"><button class="btn" data-act="doclose">← Kembali</button><b>Delivery Order${multiDO(j)&&slotLabel(j,k)?" · "+esc(slotLabel(j,k)):""}</b><span class="mono">${esc(j.no)}</span></div>
