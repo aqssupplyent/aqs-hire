@@ -1121,8 +1121,8 @@ document.addEventListener("change",e=>{
   if(t.dataset.tm&&form.kind==="job"){if(syncNote(form.data)){form.dirty=true;render()}return}
   if(form.kind==="job"&&["load","time","supervisor"].includes(t.dataset.f)){if(syncNote(form.data)){form.dirty=true;render()}return}
   if(form.kind==="job"&&["pickup","dropoff"].includes(t.dataset.f)){if(syncRoutes(form.data)){form.dirty=true;render()}return}
-  if(form.kind==="job"&&t.dataset.f==="fleet"){if(t.value==="vendor"){form.data.driverId=""}form.dirty=true;render();return}
-  if(form.kind==="job"&&["vendorName","vendorPlate","vendorDriver","vendorPhone"].includes(t.dataset.f)){const d=form.data;d.vehicle=[d.vendorName,d.vendorPlate].filter(Boolean).join(" / ").toUpperCase();d.operator=(String(d.vendorDriver||"").toUpperCase()+(d.vendorPhone?" ("+d.vendorPhone+")":"")).trim();form.dirty=true;render();return}
+  if(form.kind==="job"&&t.dataset.f==="fleet"){if(t.value==="vendor"){form.data.driverId=""}syncPlates(form.data);form.dirty=true;render();return}
+  if(form.kind==="job"&&["vendorName","vendorPlate","vendorDriver","vendorPhone"].includes(t.dataset.f)){const d=form.data;d.vehicle=[d.vendorName,d.vendorPlate].filter(Boolean).join(" / ").toUpperCase();d.operator=(String(d.vendorDriver||"").toUpperCase()+(d.vendorPhone?" ("+d.vendorPhone+")":"")).trim();if(t.dataset.f==="vendorPlate")syncPlates(d);form.dirty=true;render();return}
   if(t.dataset.f==="driverId"&&form.kind==="job"){const d=form.data,old=byId("jobs",form.id),prev=old?old.driverId:"";applyDriver(d,drivers().find(x=>x.id===t.value));if(Array.isArray(d.driverIds)){d.driverIds=d.driverIds.filter(x=>x&&x!==t.value)}if(d.driverIds&&d.driverIds.length)syncDrvText(d);
     if(!form.isNew){const ot=new Set(((old&&old.log)||[]).map(x=>x.t+"|"+x.msg));d.log=(d.log||[]).filter(x=>ot.has(x.t+"|"+x.msg)||!/^Pemandu ditukar: /.test(x.msg||""));if(prev!==t.value)d.log=d.log.concat(logEntry("Pemandu ditukar: "+(driverName(prev)||"—")+" → "+(driverName(t.value)||"—")));
       if(prev!==t.value&&d.status==="ongoing"&&!anyDO(d)){d.status="confirmed";d.acceptedAt="";d.acceptedBy=""}}
@@ -1568,6 +1568,14 @@ function syncNote(d){
   else ls.push({type:"note",auto:true,desc:text});
   return true;
 }
+/* nombor lori dalam keterangan baris ikut lori sebenar: lori vendor guna No. Lori Vendor, lori sendiri guna plat aset */
+function syncPlates(d){let ch=false;
+  (d.lines||[]).forEach(l=>{if(l.type==="note")return;const a=l.assetId?byId("assets",l.assetId):null;
+    const pl=d.fleet==="vendor"?String(d.vendorPlate||"").toUpperCase().trim():(a&&a.plate)||"";
+    const parts=String(l.desc||"").split("\n");const f=parts[0]||"";if(!/^rental\b/i.test(f))return;
+    const m=f.match(/^(.*?)(\s*\(([^)]*)\))?\s*$/);if(!m)return;const nf=m[1]+(pl?" ("+pl+")":"");
+    if(nf!==f){parts[0]=nf;l.desc=parts.join("\n");ch=true}});
+  return ch}
 function syncRoutes(d){
   let ch=false;const rt=routeText(d.pickup,d.dropoff);
   (d.lines||[]).forEach(l=>{if(l.type==="note"||!l.assetId)return;const parts=String(l.desc||"").split("\n");
@@ -1586,6 +1594,7 @@ function routeText(pickup,dropoff){return pickup||dropoff?"("+[titleCase(pickup)
 function lineContext(){if(!form)return{};if(form.kind==="job")return form.data;const j=byId("jobs",form.data.jobId);return j||{}}
 function buildDesc(a,ctx,oldDesc){
   const extras=String(oldDesc||"").split("\n").filter(x=>/^\s*\*/.test(x));
+  if(a&&ctx&&ctx.fleet==="vendor")a=Object.assign({},a,{plate:String(ctx.vendorPlate||"").toUpperCase().trim()});
   return [assetDesc(a),routeText(ctx.pickup,ctx.dropoff)].concat(extras).filter(Boolean).join("\n");
 }
 const titleCase=t=>String(t||"").toLowerCase().replace(/(^|[\s(\/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
