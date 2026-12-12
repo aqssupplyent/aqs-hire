@@ -260,6 +260,7 @@ select option{background:var(--surface);color:var(--ink)}
 .vjlist{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto}
 .vjpick{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}.vjpick input{margin-top:4px;width:18px;height:18px}
 .vjpick small{color:var(--muted)}
+.vline{display:flex;gap:8px;margin:4px 0}.vline input{flex:1;min-width:0;text-transform:uppercase}
 .vjrow{display:flex;gap:8px;align-items:stretch}.vjrow .vjpick{flex:1;min-width:0}.vjamt{width:96px;flex:0 0 96px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;background:var(--surface);color:var(--ink)}.vjamt:disabled{opacity:.4}.vjhelp{font-size:12px;color:var(--muted);margin:0 0 6px}
 /* DO sheet */
 .dosheet{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -457,7 +458,7 @@ Object.assign(EN,{"Tidak dapat mencetak di paparan ini.": "Cannot print from thi
 Object.assign(EN,{"Notifikasi untuk admin": "Notifications for admin", "Dapat makluman bila pemandu hantar job baharu, terima job, DO ditandatangani atau barang DO ditambah.": "Get alerts when a driver submits a new job, accepts a job, a DO is signed or DO items are added.", "Notifikasi untuk admin (iPhone / iPad)": "Notifications for admin (iPhone / iPad)"});
 Object.assign(EN,{"Hidupkan Notifikasi": "Turn On Notifications", "Notifikasi dihidupkan": "Notifications turned on", "Dapatkan notifikasi job baharu": "Get new job notifications", "Telefon akan berbunyi bila admin tetapkan job kepada anda.": "Your phone will alert you when the admin assigns you a job.", "🔔 Notifikasi job aktif di telefon ini.": "🔔 Job notifications are on for this phone.", "Untuk notifikasi di iPhone": "For notifications on iPhone", "Notifikasi disekat": "Notifications blocked", "Benarkan notifikasi untuk laman ini dalam tetapan telefon, kemudian buka semula.": "Allow notifications for this site in your phone settings, then reopen.", "Notifikasi dihantar kepada pemandu": "Notification sent to the driver", "Notifikasi belum dapat dihidupkan. Minta admin semak tetapan notifikasi (SQL 012 dan fungsi notify).": "Notifications could not be turned on. Ask the admin to check the notification setup (SQL 012 and the notify function)."});
 Object.assign(EN,{"Belum Siap": "Not Finished"});
-Object.assign(EN,{"Semua Kenderaan": "All Vehicles", "Semua Bulan": "All Months", "Jumlah Invois (RM)": "Invoice Total (RM)", "Tanda setiap job (trip) dalam invois vendor ini dan isi amaun untuk job itu. Jumlah invois dikira sendiri.": "Tick each job (trip) in this vendor invoice and enter the amount for that job. The invoice total is calculated for you.", "Bulan": "Month", "Lori Vendor": "Vendor Lorry", "Tiada Lori": "No Lorry"});
+Object.assign(EN,{"Semua Kenderaan": "All Vehicles", "Semua Bulan": "All Months", "LORI SEWA / VENDOR": "RENTED LORRY / VENDOR", "LORI SEWA": "RENTED LORRY", "Nama vendor (lori sewa)": "Vendor name (rented lorry)", "No. lori sewa": "Rented lorry no.", "Jumlah Invois (RM)": "Invoice Total (RM)", "Tanda setiap job (trip) dalam invois vendor ini dan isi amaun untuk job itu. Jumlah invois dikira sendiri.": "Tick each job (trip) in this vendor invoice and enter the amount for that job. The invoice total is calculated for you.", "Bulan": "Month", "Lori Vendor": "Vendor Lorry", "Tiada Lori": "No Lorry"});
 Object.assign(EN,{"Taip atau pilih nama pelanggan": "Type or choose a customer name", "Pelanggan baharu: akan didaftarkan bila Simpan": "New customer: will be registered on Save", "Ditaip oleh pemandu": "Typed by driver"});
 Object.assign(EN,{"Harga Tawaran (RM)": "Offer Price (RM)", "Harga Tawaran": "Offer Price", "Isi harga tawaran.": "Enter the offer price."});
 Object.assign(EN,{"Pautan PIC": "PIC Link", "Hantar Pautan ke PIC": "Send Link to PIC", "DO untuk PIC Tandatangan": "DO for PIC Signature", "Isi semua butiran DO di sini. PIC hanya perlu isi nama, No. IC dan tandatangan melalui pautan.": "Fill in all DO details here. The PIC only enters name, IC number and signature through the link.", "Diberi bila PIC tandatangan": "Assigned when PIC signs", "Tandatangan Pemandu (sedia ada)": "Driver Signature (existing)", "Tandatangan di bawah untuk gantikan, atau biarkan kosong.": "Sign below to replace it, or leave blank.", "Tandatangan Pemandu (jika ada)": "Driver Signature (optional)", "Simpan & Cipta Pautan PIC": "Save & Create PIC Link", "Pautan Tandatangan PIC": "PIC Signature Link", "Hantar pautan ini kepada PIC tapak. PIC boleh semak DO, isi nama dan tandatangan. Pautan boleh digunakan sekali dan tamat dalam 7 hari.": "Send this link to the site PIC. The PIC can review the DO, enter their name and sign. The link works once and expires in 7 days.", "Memuatkan DO…": "Loading DO…", "DO Sudah Ditandatangani": "DO Already Signed", "DO ini sudah ditandatangani. Terima kasih.": "This DO has already been signed. Thank you.", "Pautan ini sudah tamat tempoh. Minta pautan baharu.": "This link has expired. Ask for a new link.", "DO Belum Disediakan": "DO Not Prepared", "DO ini belum disediakan. Minta pautan baharu.": "This DO has not been prepared. Ask for a new link.", "Pautan ini tidak sah atau tidak dapat dibuka. Semak internet, atau minta pautan baharu.": "This link is invalid or could not be opened. Check your internet, or ask for a new link.", "Sahkan & Tandatangan": "Confirm & Sign", "DO ini sudah ditandatangani.": "This DO has already been signed.", "Pautan tidak dapat dicipta. Pastikan SQL 011 sudah dijalankan.": "The link could not be created. Make sure SQL 011 has been run.", "No. Job": "Job No.", "Masa": "Time"});
@@ -747,18 +748,18 @@ function blankLine(){return{assetId:"",desc:"",qty:1,dur:1,unit:"Hari",rate:0}}
 
 function linesTable(F,editable){
   const ls=F.data.lines||[];const P=F.kind==="invoice";const span=P?7:5;
-  const assetOpts=sel=>`<option value="">— pilih —</option>`+S.assets.map(a=>`<option value="${a.id}" ${a.id===sel?"selected":""}>${esc(a.code?a.code+" · ":"")}${esc(a.name)}</option>`).join("");
+  const assetOpts=sel=>`<option value="">— pilih —</option><option value="VENDOR" ${sel==="VENDOR"?"selected":""}>LORI SEWA / VENDOR</option>`+S.assets.map(a=>`<option value="${a.id}" ${a.id===sel?"selected":""}>${esc(a.code?a.code+" · ":"")}${esc(a.name)}</option>`).join("");
   return `<div class="tabs"><span>Butiran Sewaan</span></div><div class="lines"><table><thead><tr><th>Aset / Perkhidmatan</th><th>Keterangan</th><th class="r">Kuantiti</th><th class="r">Tempoh</th><th>Unit</th>${P?`<th class="r">Kadar (RM)</th><th class="r">Jumlah</th>`:""}${editable?"<th></th>":""}</tr></thead><tbody>
   ${ls.map((l,i)=>l.type==="note"?(editable?`<tr class="noteline"><td colspan="${span}"><textarea class="cell w" rows="3" data-l="${i}" data-lf="desc" placeholder="cth.&#10;Load : Cable (2 drums)&#10;Time : 09.00 am - 05.00 pm&#10;Pic : En. Hasyinor">${esc(l.desc)}</textarea></td><td><button class="xbtn" title="Buang nota" aria-label="Buang nota" data-act="delline" data-i="${i}">×</button></td></tr>`:`<tr class="noteline"><td colspan="${span}" class="pre">${esc(l.desc)}</td></tr>`):editable?`<tr>
     <td><select class="cell" data-l="${i}" data-lf="assetId">${assetOpts(l.assetId)}</select></td>
-    <td><textarea class="cell w" rows="${Math.max(2,String(l.desc||"").split("\n").length)}" data-l="${i}" data-lf="desc" placeholder="cth. Rental of lorry crane (VBE 6317)&#10;(Site A - Site B)">${esc(l.desc)}</textarea><div class="dchips"><button type="button" data-act="descadd" data-i="${i}" data-t="*stay at site">+ Stay at Site</button><button type="button" data-act="descadd" data-i="${i}" data-t="*trip">+ Trip</button>${form&&form.kind==="job"?`<button type="button" data-act="lineveh" data-i="${i}">+ Kenderaan Lain</button>`:""}${l.assetId?`<button type="button" data-act="descreset" data-i="${i}" title="Tulis semula dari aset dan lokasi">↻ Semula</button>`:""}</div></td>
+    <td><textarea class="cell w" rows="${Math.max(2,String(l.desc||"").split("\n").length)}" data-l="${i}" data-lf="desc" placeholder="cth. Rental of lorry crane (VBE 6317)&#10;(Site A - Site B)">${esc(l.desc)}</textarea>${l.assetId==="VENDOR"?`<div class="vline"><input class="cell" data-l="${i}" data-lf="vName" value="${esc(l.vName||"")}" placeholder="Nama vendor (lori sewa)" aria-label="Nama vendor"><input class="cell" data-l="${i}" data-lf="vPlate" value="${esc(l.vPlate||"")}" placeholder="No. lori sewa" aria-label="No. lori sewa"></div>`:""}<div class="dchips"><button type="button" data-act="descadd" data-i="${i}" data-t="*stay at site">+ Stay at Site</button><button type="button" data-act="descadd" data-i="${i}" data-t="*trip">+ Trip</button>${form&&form.kind==="job"?`<button type="button" data-act="lineveh" data-i="${i}">+ Kenderaan Lain</button>`:""}${l.assetId&&!isVLine(l)?`<button type="button" data-act="descreset" data-i="${i}" title="Tulis semula dari aset dan lokasi">↻ Semula</button>`:""}</div></td>
     <td><input class="cell n" type="number" step="any" min="0" data-l="${i}" data-lf="qty" value="${esc(l.qty)}"></td>
     <td><input class="cell n" type="number" step="any" min="0" data-l="${i}" data-lf="dur" value="${esc(l.dur)}"></td>
     <td><select class="cell" data-l="${i}" data-lf="unit">${UNITS.map(u=>`<option ${u===l.unit?"selected":""}>${u}</option>`).join("")}</select></td>
     ${P?`<td><input class="cell n" type="number" step="0.01" min="0" data-l="${i}" data-lf="rate" value="${esc(l.rate)}"></td>
     <td class="r num" id="lt-${i}">${rmFmt.format(lineTotal(l))}</td>`:""}
     <td><button class="xbtn" title="Buang baris" aria-label="Buang baris" data-act="delline" data-i="${i}">×</button></td></tr>`
-   :`<tr><td>${esc((byId("assets",l.assetId)||{}).name||"—")}</td><td class="pre">${esc(l.desc)}</td><td class="r num">${esc(l.qty)}</td><td class="r num">${esc(l.dur)}</td><td>${esc(l.unit)}</td>${P?`<td class="r num">${rmFmt.format(n(l.rate))}</td><td class="r num">${rmFmt.format(lineTotal(l))}</td>`:""}</tr>`).join("")}
+   :`<tr><td>${isVLine(l)?`LORI SEWA${l.vName?`<br><small>${esc(l.vName)}${l.vPlate?" · "+esc(l.vPlate):""}</small>`:""}`:esc((byId("assets",l.assetId)||{}).name||"—")}</td><td class="pre">${esc(l.desc)}</td><td class="r num">${esc(l.qty)}</td><td class="r num">${esc(l.dur)}</td><td>${esc(l.unit)}</td>${P?`<td class="r num">${rmFmt.format(n(l.rate))}</td><td class="r num">${rmFmt.format(lineTotal(l))}</td>`:""}</tr>`).join("")}
   ${!ls.length?`<tr><td colspan="${span+1}" style="color:var(--muted)">Tiada baris lagi.</td></tr>`:""}
   </tbody></table>${editable?`<button class="addline" data-act="addline">+ Tambah Baris</button><button class="addline" data-act="addnote">+ Tambah Nota</button>`:""}</div>`;
 }
@@ -864,7 +865,7 @@ function jobForm(){
 /* no. lori untuk invois: dari baris invois, kemudian dari rekod kerja */
 function invPlates(i){const out=[];const add=p=>{p=normPlate(p);if(p&&!out.includes(p))out.push(p)};const j=byId("jobs",i.jobId);
   if(j&&j.fleet==="vendor"){add(j.vendorPlate||"");return out}
-  (i.lines||[]).forEach(l=>{if(l.type==="note")return;const a=byId("assets",l.assetId);if(a&&a.plate){add(a.plate);return}
+  (i.lines||[]).forEach(l=>{if(l.type==="note")return;if(isVLine(l)&&l.vPlate){add(l.vPlate);return}const a=byId("assets",l.assetId);if(a&&a.plate){add(a.plate);return}
     const m=/\(([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/.exec(String(l.desc||"").toUpperCase());if(m){add(m[1]);return}
     const d=drivers().find(x=>x.plate&&plateKey(l.desc).includes(plateKey(x.plate)));if(d)add(d.plate)});
   if(!out.length&&j)jobLorries(j).filter(x=>x!=="—"&&x!=="VENDOR").forEach(add);return out}
@@ -1822,7 +1823,7 @@ function costShare(c,m){const k=Math.max(1,Math.round(n(c.months)||1)),m0=String
 function costPlates(){const own=lorryList().filter(x=>x!=="VENDOR"&&x!=="—");const more=S.assets.filter(a=>a.plate).map(a=>normPlate(a.plate));return [...new Set(own.concat(more))].sort()}
 function vehRevenue(m){const out={};const per=[m+"-01",lastDay(m)];
   S.invoices.forEach(v=>{if(v.status!=="posted"||v.example||!v.date||v.date<per[0]||v.date>per[1])return;const job=byId("jobs",v.jobId);if(job&&job.fleet==="vendor"){out.VENDOR=(out.VENDOR||0)+linesSum(v.lines);return}
-    const sh={};let rest=0;(v.lines||[]).forEach(l=>{if(l.type==="note")return;const amt=lineTotal(l);if(!amt)return;const a=byId("assets",l.assetId);let p=a&&a.plate?normPlate(a.plate):"";
+    const sh={};let rest=0;(v.lines||[]).forEach(l=>{if(l.type==="note")return;const amt=lineTotal(l);if(!amt)return;if(isVLine(l)){out.VENDOR=(out.VENDOR||0)+amt;return}const a=byId("assets",l.assetId);let p=a&&a.plate?normPlate(a.plate):"";
       if(!p){const hit=drivers().find(d=>d.plate&&plateKey(l.desc).includes(plateKey(d.plate)));if(hit)p=normPlate(hit.plate)}if(p)sh[p]=(sh[p]||0)+amt;else rest+=amt});
     let ps=Object.keys(sh);if(!ps.length&&job){const p=jobLorry(job);if(p&&p!=="—"&&p!=="VENDOR"){sh[p]=0;ps=[p]}}
     if(!ps.length)return;ps.forEach(p=>{out[p]=(out[p]||0)+sh[p]+rest/ps.length})});return out}
@@ -1902,10 +1903,11 @@ ACT.vbillnew=d=>vbillModal(null,d.id);
 ACT.vbilledit=d=>{const c=(S.cost.rows||[]).find(x=>x.id===d.id);if(c)vbillModal(c,d.job||vbillJobs(c)[0])};
 function vbillRows(B,jobCol){return `<div class="tbl-wrap"><table><thead><tr><th>Vendor</th><th>No. Invois</th><th>Tarikh</th>${jobCol?"<th>Job</th>":""}<th class="r">Jumlah</th><th>Bayaran</th><th></th></tr></thead><tbody>${B.map(c=>{const js=vbillJobs(c).map(id=>(byId("jobs",id)||{}).no).filter(Boolean);const P=(c.pay||{});
   return `<tr class="click" data-act="vbilledit" data-id="${esc(c.id)}"><td>${esc(c.vendorName||"—")}</td><td class="mono">${esc(c.billNo||"—")}</td><td class="num">${dmy(c.date)}</td>${jobCol?`<td class="mono"><small>${esc(js.join(", ")||"—")}</small></td>`:""}<td class="r num">${RM(c.amount)}${vbillJobs(c).length>1&&!jobCol&&form&&form.id?`<br><small style="color:var(--muted)">${vbillJobs(c).length} job · job ini ${RM(vbJobCost(c,form.id))}</small>`:vbillJobs(c).length>1&&!jobCol?`<br><small style="color:var(--muted)">${vbillJobs(c).length} job</small>`:""}</td><td>${pill(VPAY[P.status==="paid"?"paid":"unpaid"])}${P.status==="paid"&&P.date?`<br><small style="color:var(--muted)">${dmy(P.date)}${P.ref?" · "+esc(P.ref):""}</small>`:c.dueDate?`<br><small style="color:var(--muted)">Tempoh ${dmy(c.dueDate)}</small>`:""}</td><td>${c.receipt&&c.receipt.path?`<button class="btn sm" data-act="vbillview" data-id="${esc(c.id)}">Lihat Invois</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`}
-function vbillBox(F){const d=F.data;if(d.fleet!=="vendor"||!F.id||!canKos()||S.vendorToken||S.picToken)return"";const C=S.cost;if(!C.rows&&!C.loading&&!C.err)loadCosts().then(render);
+function vbillBox(F){const d=F.data;if((d.fleet!=="vendor"&&!hasVLine(d))||!F.id||!canKos()||S.vendorToken||S.picToken)return"";const C=S.cost;if(!C.rows&&!C.loading&&!C.err)loadCosts().then(render);
   const B=jobVBills(F.id).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   /* untung job ini = invois pelanggan job ini − kos sub untuk job ini (bahagian job ini dalam invois sub lumpsum) */
-  const sales=S.invoices.filter(i=>i.jobId===F.id&&i.status!=="cancelled").reduce((a,i)=>a+invCalc(i).total,0),cost=B.reduce((a,c)=>a+vbJobCost(c,F.id),0);
+  /* job campur (lori sendiri + lori sewa): hanya baris lori sewa dikira sebagai jualan sub */
+  const sales=S.invoices.filter(i=>i.jobId===F.id&&i.status!=="cancelled").reduce((a,i)=>a+(d.fleet==="vendor"?invCalc(i).total:(i.lines||[]).filter(isVLine).reduce((x,l)=>x+lineTotal(l),0)),0),cost=B.reduce((a,c)=>a+vbJobCost(c,F.id),0);
   const jl="";
   const unpaid=B.filter(c=>(c.pay||{}).status!=="paid").reduce((a,c)=>a+n(c.amount),0);
   return `<section class="vbill"><div class="sheet-head"><h3 class="sec" style="margin:0">Invois dari Sub / Vendor</h3>${S.canWrite&&C.rows?`<button class="btn sm pri" data-act="vbillnew" data-id="${esc(F.id)}">+ Muat Naik Invois Sub</button>`:""}</div>
@@ -1914,9 +1916,10 @@ function vbillBox(F){const d=F.data;if(d.fleet!=="vendor"||!F.id||!canKos()||S.v
 function vbillDueBox(){const L=(S.cost.rows||[]).filter(c=>isVBill(c)&&(c.pay||{}).status!=="paid").sort((a,b)=>(a.dueDate||a.date||"").localeCompare(b.dueDate||b.date||""));if(!L.length)return"";
   return `<div class="reqbox"><b>${L.length} invois sub / vendor belum dibayar · ${RM(L.reduce((a,c)=>a+n(c.amount),0))}</b><div style="margin-top:8px">${vbillRows(L,true)}</div></div>`}
 function vbillModal(c,jobId){const isNew=!c;const j=byId("jobs",jobId)||{};
-  c=c||{date:todayISO(),vendorName:j.vendorName||"",billNo:"",amount:"",jobIds:jobId?[jobId]:[],pay:{status:"unpaid"}};const P=c.pay||{};const cur=vbillJobs(c);
-  const vn=normV(c.vendorName||j.vendorName);
-  const cand=S.jobs.filter(x=>x.fleet==="vendor"&&(cur.includes(x.id)||(vn&&normV(x.vendorName)===vn&&x.status!=="cancelled"))).sort((a,b)=>(b.startDate||"").localeCompare(a.startDate||"")).slice(0,40);
+  const jvn=j.vendorName||((j.lines||[]).find(l=>isVLine(l)&&l.vName)||{}).vName||"";
+  c=c||{date:todayISO(),vendorName:jvn,billNo:"",amount:"",jobIds:jobId?[jobId]:[],pay:{status:"unpaid"}};const P=c.pay||{};const cur=vbillJobs(c);
+  const vn=normV(c.vendorName||jvn);const xvn=x=>[x.vendorName].concat((x.lines||[]).filter(isVLine).map(l=>l.vName)).filter(Boolean).map(normV);
+  const cand=S.jobs.filter(x=>(x.fleet==="vendor"||hasVLine(x))&&(cur.includes(x.id)||(vn&&xvn(x).includes(vn)&&x.status!=="cancelled"))).sort((a,b)=>(b.startDate||"").localeCompare(a.startDate||"")).slice(0,40);
   const billed=id=>(S.cost.rows||[]).some(x=>isVBill(x)&&x.id!==c.id&&vbillJobs(x).includes(id));
   modal(isNew?"Invois dari Sub / Vendor":"Ubah Invois Sub",`<div class="fld"><label for="vb-vn">Vendor</label><input id="vb-vn" value="${esc(c.vendorName||"")}" placeholder="Nama syarikat sub"></div>
    <div class="fld"><label for="vb-no">No. Invois Vendor</label><input id="vb-no" value="${esc(c.billNo||"")}" placeholder="cth. INV-1023"></div>
@@ -2077,7 +2080,7 @@ async function buildReport(m,scope){
   const veh={};const V=p=>veh[p]=veh[p]||{sales:0,jobs:new Set(),cost:0,pay:0,drivers:new Set()};
   posted.filter(v=>String(v.date||"").startsWith(m)).forEach(v=>{const job=D.jobs.find(j=>j.org===v.org&&j.id===v.jobId);const drs=drsOf(v.org);
     if(job&&job.fleet==="vendor"){const o=V("LORI VENDOR");o.sales+=linesSum(v.lines);o.jobs.add(v.org+v.jobId);return}
-    const sh={};let rest=0;(v.lines||[]).forEach(l=>{if(l.type==="note")return;const amt=lineTotal(l);if(!amt)return;const a=D.assets.find(x=>x.org===v.org&&x.id===l.assetId);let p=a&&a.plate?normPlate(a.plate):"";
+    const sh={};let rest=0;(v.lines||[]).forEach(l=>{if(l.type==="note")return;const amt=lineTotal(l);if(!amt)return;if(isVLine(l)){const o=V("LORI VENDOR");o.sales+=amt;o.jobs.add(v.org+v.jobId);return}const a=D.assets.find(x=>x.org===v.org&&x.id===l.assetId);let p=a&&a.plate?normPlate(a.plate):"";
       if(!p){const hit=drs.find(d=>d.plate&&plateKey(l.desc).includes(plateKey(d.plate)));if(hit)p=normPlate(hit.plate)}if(p)sh[p]=(sh[p]||0)+amt;else rest+=amt});
     let ps=Object.keys(sh);if(!ps.length&&job&&job.driverId){const d=drs.find(x=>x.id===job.driverId);if(d&&d.plate){sh[normPlate(d.plate)]=0;ps=[normPlate(d.plate)]}}
     if(!ps.length)ps=["TIADA LORI"],sh["TIADA LORI"]=0;ps.forEach(p=>{const o=V(p);o.sales+=sh[p]+rest/ps.length;if(job)o.jobs.add(v.org+job.id)})});
@@ -2214,12 +2217,13 @@ ACT.loaddel=d=>{if(!form)return;const P=loadParts(form);P.splice(+d.k,1);form._l
 ACT.dropadd=()=>{if(!form)return;const P=dropParts(form);form._dropN=P.length+1;render();const el=document.getElementById("f-drop-"+P.length);if(el)el.focus()};
 ACT.dropdel=d=>{if(!form)return;const P=dropParts(form);P.splice(+d.k,1);form._dropN=Math.max(1,P.length);form.data.dropoff=P.filter(Boolean).join(" & ");form.dirty=true;syncRoutes(form.data);render()};
 const DRV_PREFIX="JD";
+const isVLine=l=>l&&l.assetId==="VENDOR";const hasVLine=j=>!!j&&(j.lines||[]).some(isVLine);
 function jobLorries(j){if(j.fleet==="vendor")return["VENDOR"];const N=x=>String(x||"").toUpperCase().replace(/\s+/g," ").trim();const out=[jobLorry(j)];
   jobDrvIds(j).forEach(id=>{const d=drivers().find(x=>x.id===id);if(d&&d.plate)out.push(N(d.plate))});
-  (j.lines||[]).forEach(l=>{const a=byId("assets",l.assetId);if(a&&a.plate)out.push(N(a.plate))});
+  (j.lines||[]).forEach(l=>{if(isVLine(l)){out.push("VENDOR");return}const a=byId("assets",l.assetId);if(a&&a.plate)out.push(N(a.plate))});
   const L=[...new Set(out)];return L.length>1?L.filter(x=>x!=="—"):L}
 function jobLorry(j){if(j.fleet==="vendor")return"VENDOR";const d=drivers().find(x=>x.id===j.driverId);const p=(d&&d.plate)||jobPlate(j)||"";return p?String(p).toUpperCase().replace(/\s+/g," ").trim():"—"}
-function lorryList(){const own=[...new Set(drivers().map(d=>String(d.plate||"").toUpperCase().replace(/\s+/g," ").trim()).filter(Boolean))];const seen=new Set(S.jobs.map(jobLorry));
+function lorryList(){const own=[...new Set(drivers().map(d=>String(d.plate||"").toUpperCase().replace(/\s+/g," ").trim()).filter(Boolean))];const seen=new Set(S.jobs.map(jobLorry));if(S.jobs.some(hasVLine))seen.add("VENDOR");
   const extra=[...seen].filter(x=>x!=="VENDOR"&&x!=="—"&&!own.includes(x)).sort();return own.sort().concat(extra,seen.has("VENDOR")?["VENDOR"]:[],seen.has("—")?["—"]:[])}
 ACT.lorryf=d=>{S.lorryF=d.k;render()};
 /* pilihan bulan (Rekod Kerja, DO, Invois): lalai bulan semasa */
