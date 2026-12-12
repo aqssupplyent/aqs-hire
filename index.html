@@ -458,7 +458,7 @@ Object.assign(EN,{"Tidak dapat mencetak di paparan ini.": "Cannot print from thi
 Object.assign(EN,{"Notifikasi untuk admin": "Notifications for admin", "Dapat makluman bila pemandu hantar job baharu, terima job, DO ditandatangani atau barang DO ditambah.": "Get alerts when a driver submits a new job, accepts a job, a DO is signed or DO items are added.", "Notifikasi untuk admin (iPhone / iPad)": "Notifications for admin (iPhone / iPad)"});
 Object.assign(EN,{"Hidupkan Notifikasi": "Turn On Notifications", "Notifikasi dihidupkan": "Notifications turned on", "Dapatkan notifikasi job baharu": "Get new job notifications", "Telefon akan berbunyi bila admin tetapkan job kepada anda.": "Your phone will alert you when the admin assigns you a job.", "🔔 Notifikasi job aktif di telefon ini.": "🔔 Job notifications are on for this phone.", "Untuk notifikasi di iPhone": "For notifications on iPhone", "Notifikasi disekat": "Notifications blocked", "Benarkan notifikasi untuk laman ini dalam tetapan telefon, kemudian buka semula.": "Allow notifications for this site in your phone settings, then reopen.", "Notifikasi dihantar kepada pemandu": "Notification sent to the driver", "Notifikasi belum dapat dihidupkan. Minta admin semak tetapan notifikasi (SQL 012 dan fungsi notify).": "Notifications could not be turned on. Ask the admin to check the notification setup (SQL 012 and the notify function)."});
 Object.assign(EN,{"Belum Siap": "Not Finished"});
-Object.assign(EN,{"Semua Kenderaan": "All Vehicles", "Semua Bulan": "All Months", "LORI SEWA / VENDOR": "RENTED LORRY / VENDOR", "LORI SEWA": "RENTED LORRY", "Nama vendor (lori sewa)": "Vendor name (rented lorry)", "No. lori sewa": "Rented lorry no.", "Jumlah Invois (RM)": "Invoice Total (RM)", "Tanda setiap job (trip) dalam invois vendor ini dan isi amaun untuk job itu. Jumlah invois dikira sendiri.": "Tick each job (trip) in this vendor invoice and enter the amount for that job. The invoice total is calculated for you.", "Bulan": "Month", "Lori Vendor": "Vendor Lorry", "Tiada Lori": "No Lorry"});
+Object.assign(EN,{"Semua Kenderaan": "All Vehicles", "Semua Bulan": "All Months", "Pautan DO Pemandu Sewa": "Rented Lorry Driver DO Link", "LORI SEWA / VENDOR": "RENTED LORRY / VENDOR", "LORI SEWA": "RENTED LORRY", "Nama vendor (lori sewa)": "Vendor name (rented lorry)", "No. lori sewa": "Rented lorry no.", "Jumlah Invois (RM)": "Invoice Total (RM)", "Tanda setiap job (trip) dalam invois vendor ini dan isi amaun untuk job itu. Jumlah invois dikira sendiri.": "Tick each job (trip) in this vendor invoice and enter the amount for that job. The invoice total is calculated for you.", "Bulan": "Month", "Lori Vendor": "Vendor Lorry", "Tiada Lori": "No Lorry"});
 Object.assign(EN,{"Taip atau pilih nama pelanggan": "Type or choose a customer name", "Pelanggan baharu: akan didaftarkan bila Simpan": "New customer: will be registered on Save", "Ditaip oleh pemandu": "Typed by driver"});
 Object.assign(EN,{"Harga Tawaran (RM)": "Offer Price (RM)", "Harga Tawaran": "Offer Price", "Isi harga tawaran.": "Enter the offer price."});
 Object.assign(EN,{"Pautan PIC": "PIC Link", "Hantar Pautan ke PIC": "Send Link to PIC", "DO untuk PIC Tandatangan": "DO for PIC Signature", "Isi semua butiran DO di sini. PIC hanya perlu isi nama, No. IC dan tandatangan melalui pautan.": "Fill in all DO details here. The PIC only enters name, IC number and signature through the link.", "Diberi bila PIC tandatangan": "Assigned when PIC signs", "Tandatangan Pemandu (sedia ada)": "Driver Signature (existing)", "Tandatangan di bawah untuk gantikan, atau biarkan kosong.": "Sign below to replace it, or leave blank.", "Tandatangan Pemandu (jika ada)": "Driver Signature (optional)", "Simpan & Cipta Pautan PIC": "Save & Create PIC Link", "Pautan Tandatangan PIC": "PIC Signature Link", "Hantar pautan ini kepada PIC tapak. PIC boleh semak DO, isi nama dan tandatangan. Pautan boleh digunakan sekali dan tamat dalam 7 hari.": "Send this link to the site PIC. The PIC can review the DO, enter their name and sign. The link works once and expires in 7 days.", "Memuatkan DO…": "Loading DO…", "DO Sudah Ditandatangani": "DO Already Signed", "DO ini sudah ditandatangani. Terima kasih.": "This DO has already been signed. Thank you.", "Pautan ini sudah tamat tempoh. Minta pautan baharu.": "This link has expired. Ask for a new link.", "DO Belum Disediakan": "DO Not Prepared", "DO ini belum disediakan. Minta pautan baharu.": "This DO has not been prepared. Ask for a new link.", "Pautan ini tidak sah atau tidak dapat dibuka. Semak internet, atau minta pautan baharu.": "This link is invalid or could not be opened. Check your internet, or ask for a new link.", "Sahkan & Tandatangan": "Confirm & Sign", "DO ini sudah ditandatangani.": "This DO has already been signed.", "Pautan tidak dapat dicipta. Pastikan SQL 011 sudah dijalankan.": "The link could not be created. Make sure SQL 011 has been run.", "No. Job": "Job No.", "Masa": "Time"});
@@ -527,6 +527,7 @@ EN_RX.push([/^(\d+) invois sub \/ vendor belum dibayar · (.+)$/,"$1 unpaid subc
 EN_RX.push([/^Load (\d+)$/,"Load $1"],[/^Barang (\d+)$/,"Item $1"]);
 EN_RX.push([/^Semua Bulan \((\d+)\)$/,"All Months ($1)"]);
 EN_RX.unshift([/^Invois pelanggan job ini (.+) − Kos sub job ini (.+) =$/,"This job's customer invoices $1 − This job's sub cost $2 ="],[/^(\d+) job · job ini (.+)$/,"$1 jobs · this job $2"]);
+EN_RX.push([/^Pautan DO Pemandu Sewa · (.+)$/,"Rented Driver DO Link · $1"]);
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -822,6 +823,7 @@ function jobForm(){
     if(st!=="cancelled"&&st!=="done")acts+=`<button class="btn warn" data-act="jobst" data-k="cancelled">Batal</button>`;
     if(st==="confirmed"||st==="ongoing")doSlots(d).forEach(k=>{if(!isSigned(getDO(d,k)))acts+=`<button class="btn" data-act="dofill" data-id="${F.id}" data-s="${esc(k)}">Isi DO${multiDO(d)&&slotLabel(d,k)?" · "+esc(slotLabel(d,k)):""}</button>`});
     doSlots(d).forEach(k=>{if(picOpen(d,k))acts+=`<button class="btn" data-act="picprep" data-id="${F.id}" data-s="${esc(k)}">Pautan PIC${multiDO(d)&&slotLabel(d,k)?" · "+esc(slotLabel(d,k)):""}</button>`});
+    if(st==="confirmed"||st==="ongoing")vSlots(d).forEach(k=>{if(!isSigned(getDO(d,k)))acts+=`<button class="btn pri" data-act="vslink" data-id="${F.id}" data-s="${esc(k)}">Pautan DO Pemandu Sewa · ${esc(String(k).slice(2))}</button>`});
     if(d.fleet==="vendor"&&(st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed"))acts+=`<button class="btn pri" data-act="vendorlink" data-id="${F.id}">Pautan DO Vendor</button>`;
     allDOs(d).forEach(({k,D})=>{acts+=`<button class="btn" data-act="doprint" data-id="${F.id}" data-s="${esc(k)}">Cetak DO ${esc(D.no)}</button>${canEditDO()?`<button class="btn" data-act="doedit" data-id="${F.id}" data-s="${esc(k)}">Pinda DO ${multiDO(d)?esc(D.no):""}</button>`:""}`});
     if(st==="cancelled"||st==="done")acts+=`<button class="btn" data-act="jobst" data-k="draft">Tetap Semula ke Draf</button>`;
@@ -2362,6 +2364,21 @@ ACT.vendorlink=async d=>{
     closeModal();setTimeout(()=>createVendorLink(picked),50);return false;
   });
 };
+/* pautan DO untuk pemandu lori sewa (baris LORI SEWA dalam job lori sendiri) */
+ACT.vslink=async d=>{
+  if(form&&form.dirty){toast("Simpan rekod kerja dahulu.");return}
+  const j=byId("jobs",d.id);const k=d.s;if(!j||!S.sb||!isVSlot(k))return;if(isSigned(getDO(j,k))){toast("DO untuk kenderaan ini sudah dihantar.");return}
+  const plate=String(k).slice(2),token=randToken();
+  const{error}=await S.sb.from("do_links").insert({token,org:S.org||"aqs",job_id:j.id,slot:k,created_by:S.userName||null,expires_at:new Date(Date.now()+7*864e5).toISOString()});
+  if(error){toast("Pautan tidak dapat dicipta. Pastikan SQL 018 sudah dijalankan.");return}
+  try{await S.db.collection("jobs").doc(j.id).update({log:(j.log||[]).concat(logEntry("Pautan DO dihantar kepada pemandu lori sewa "+plate))})}catch(e){}
+  const link=shareBase()+"?do="+token;
+  const msg=`Salam.\n\n${j.no||"Job"} · ${dmy(j.startDate)}${j.time?" "+j.time:""}\n   Lori: ${plate}\n   Pickup: ${j.pickup||"-"}\n   Dropoff: ${j.dropoff||"-"}\n\nBila kerja siap, buka pautan ini, isi DO dan dapatkan tandatangan PIC tapak:\n${link}\n\n— ${orgLabel()}`;
+  modal("Pautan DO Pemandu Sewa",`<p style="margin:0 0 8px">Pautan untuk lori sewa <b>${esc(plate)}</b> (job <b>${esc(j.no||"")}</b>). Boleh diisi sekali; tamat bila DO dihantar atau selepas 7 hari.</p>
+   <input id="vl-link" readonly value="${esc(link)}" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--sunk);font-size:13px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" type="button" id="vl-copy">Salin Pautan</button><a class="btn pri" style="text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Hantar Melalui WhatsApp</a></div>`,"Tutup",async()=>{});
+  const cb=$("#vl-copy");if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Pautan disalin")}catch(e){const i=$("#vl-link");i.select();toast("Tekan lama untuk salin")}};
+};
 const ORG_PAGES={ak12:"ak12.html"};
 const shareBase=()=>location.origin+location.pathname.replace(/[^/]*$/,"")+(ORG_PAGES[S.org]||"");
 async function createVendorLink(jobs){
@@ -2392,6 +2409,7 @@ ACT.picprep=d=>{
   DOF={id:d.id,k,pic:true,D:{date:P.date||todayISO(),lorryReg:P.lorryReg||(vend&&j.vendorPlate)||(multiDO(j)&&sdv.plate)||jobPlate(j)||sdv.plate||"",customerPo:P.customerPo!=null?P.customerPo:(j.po||""),
     items:(P.items&&P.items.length?P.items.map(x=>({desc:x.desc||"",qty:x.qty||""})):loadItems(j.load)),timeFrom:P.timeFrom||to24(j.time),timeTo:P.timeTo||"",from:P.from!=null?P.from:(j.pickup||""),to:P.to!=null?P.to:(j.dropoff||""),
     iname:(P.issuer&&P.issuer.name)||(vend&&j.vendorDriver)||driverName(dvId)||clean(j.operator)||""},oldSig:(P.issuer&&P.issuer.sig)||""};
+  if(isVSlot(k)){DOF.D.lorryReg=P.lorryReg||String(k).slice(2);DOF.D.iname=(P.issuer&&P.issuer.name)||""}
   const D=DOF.D,f=(k,label,type,ph)=>`<div><label for="do-${k}">${label}</label><input id="do-${k}" type="${type||"text"}" data-dof="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"></div>`;
   $("#overlay").innerHTML=`<div class="dosheet" role="dialog" aria-modal="true" aria-label="Pautan PIC"><div class="in">
    <div class="dotop"><button class="btn" data-act="doclose">← Kembali</button><b>DO untuk PIC Tandatangan${multiDO(j)&&slotLabel(j,k)?" · "+esc(slotLabel(j,k)):""}</b><span class="mono">${esc(j.no)}</span></div>
@@ -2517,7 +2535,7 @@ ACT.dosubmit=async(d,btn)=>{
     btn.disabled=true;btn.textContent="Menghantar…";
     const{data:res,error}=S.vendorLegacy?await S.sb.rpc("vendor_submit_do",{p_token:S.vendorToken,p_do:doObj}):await S.sb.rpc("vendor_submit_job_do",{p_token:S.vendorToken,p_job_id:DOF.id,p_do:doObj});
     if(error||!res||res.error||!res.no){btn.disabled=false;btn.textContent="Hantar DO";toast(res&&res.error==="already"?"DO untuk job ini sudah dihantar.":res&&res.error==="used"?"DO untuk pautan ini sudah dihantar.":res&&res.error==="expired"?"Pautan ini sudah tamat tempoh.":"Gagal menghantar. Semak internet dan cuba lagi.");return}
-    j.do=Object.assign(doObj,{no:res.no,status:"signed",submittedAt:now});notifyEvent(DOF.id,"do",{vendorToken:S.vendorToken});
+    j.do=Object.assign(doObj,{no:res.no,status:"signed",submittedAt:now});notifyEvent(DOF.id,"do",Object.assign({vendorToken:S.vendorToken},S.vendorSlot&&S.vendorSlot[DOF.id]?{slot:S.vendorSlot[DOF.id]}:{}));
     const left=S.jobs.filter(x=>!(x.do&&x.do.status==="signed")).length;
     $(".dosheet .in").innerHTML=`<div class="dodone"><div class="tick" aria-hidden="true">✓</div><h2>DO ${esc(res.no)} Dihantar</h2><p>${left?`Terima kasih. Masih ada ${left} job lain dalam pautan ini untuk pemandu lain.`:`Terima kasih. DO ini telah dihantar kepada ${esc(orgLabel())}. Pautan ini kini tidak boleh digunakan lagi.`}</p>
       ${left?`<button class="btn pri" data-act="doclose">Kembali ke Senarai Job</button>`:""}<button class="btn ${left?"":"pri"}" data-act="doprint" data-id="${esc(DOF.id)}">Lihat / Simpan PDF</button></div>`;
@@ -3009,7 +3027,7 @@ async function vendorMode(tok){
   try{const r=await sb.rpc("vendor_jobs",{p_token:tok});if(!r.error&&r.data&&(Array.isArray(r.data.jobs)||r.data.error))res=r.data;else{legacy=true;const r2=await sb.rpc("vendor_job",{p_token:tok});res=r2.error?{error:"rpc"}:(r2.data&&r2.data.error?r2.data:{org:r2.data.org,company:r2.data.company,jobs:[{id:r2.data.jobId,done:false,job:r2.data.job,customer:r2.data.customer}]})}}catch(e){res={error:"rpc"}}
   if(!res||res.error){const m={used:["DO Sudah Dihantar","DO untuk pautan ini sudah dihantar. Terima kasih."],expired:["Pautan Tamat Tempoh","Pautan ini sudah tamat tempoh. Minta pautan baharu daripada admin."]}[res&&res.error]||["Pautan Tidak Sah","Pautan ini tidak sah atau tidak dapat dibuka. Semak internet, atau minta pautan baharu daripada admin."];$("#main").innerHTML=emptyBox(m[0],m[1]);return}
   S.vendorHome=vendorHome;S.vendorLegacy=legacy;S.vendorToken=tok;S.org=res.org;S.company=res.company||{};S.orgName=S.company.name||"";S.canWrite=true;
-  S.jobs=(res.jobs||[]).map(x=>Object.assign({id:x.id,fleet:"vendor"},x.job,x.done?{do:{no:x.doNo,status:"signed"}}:{}));
+  S.jobs=(res.jobs||[]).map(x=>Object.assign({id:x.id,fleet:"vendor"},x.job,x.done?{do:{no:x.doNo,status:"signed"}}:{}));S.vendorSlot={};(res.jobs||[]).forEach(x=>{if(x.slot)S.vendorSlot[x.id]=x.slot});
   S.customers=(res.jobs||[]).map(x=>Object.assign({id:x.job.customerId},x.customer));
   loadOrgLogo();applyBrand();vendorHome();
   const open=S.jobs.filter(x=>!(x.do&&x.do.status==="signed"));if(S.jobs.length===1&&open.length===1)ACT.dofill({id:open[0].id});
