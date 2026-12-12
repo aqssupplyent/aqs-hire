@@ -227,7 +227,9 @@ function printA5(html,dir){
   css+=`
 @page{size:210mm 148mm;margin:0}
 html,body{margin:0!important;padding:0!important;background:#fff!important;max-width:none!important;width:auto!important}
-#pg{width:100%;page-break-after:avoid;break-after:avoid;page-break-inside:avoid;break-inside:avoid}
+:root{color-scheme:light!important}
+html,body{height:148mm!important;overflow:hidden!important}
+#pg{width:100%;height:148mm;overflow:hidden;page-break-after:avoid;break-after:avoid;page-break-inside:avoid;break-inside:avoid}
 #pr{display:block!important;width:100%;padding:6mm 8mm;box-sizing:border-box;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .iv{page-break-inside:avoid;break-inside:avoid}
 `;
