@@ -382,6 +382,29 @@ function printDoc(title,html){const css=`@page{size:A4 portrait;margin:12mm}*{bo
  const old=document.getElementById('pfr');if(old)old.remove();const fr=document.createElement('iframe');fr.id='pfr';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(fr);
  const d=fr.contentDocument;d.open();d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body>'+html+'</body></html>');d.close();trDom(d.body);
  setTimeout(()=>{fr.contentWindow.focus();fr.contentWindow.print();setTimeout(()=>fr.remove(),60000)},300)}
+/* Penyata invois belum dibayar untuk pelanggan (Payment Outstanding), tanpa logo */
+const stmDue=v=>Math.max(0,(+v.total||0)-(+v.paid||0));
+const stmOpen=d=>S.invs.filter(v=>(!v.inv_date||v.inv_date<=d)&&stmDue(v)>0.004);
+function stmCard(){const d=F.sd||today(),O=stmOpen(d),cs=[...new Set(O.map(ckey))].sort();if(F.sc&&!cs.includes(F.sc))F.sc='';
+ const P=O.filter(v=>!F.sc||ckey(v)===F.sc);
+ return`<h2>${L('Penyata invois belum dibayar (pelanggan)','Customer statement – unpaid invoices')}</h2><div class="box" style="margin-bottom:14px"><div class="mut" style="margin-bottom:8px">${L('Penyata "Payment Outstanding" untuk dihantar kepada pelanggan: senarai invois yang belum dibayar mengikut pelanggan.','"Payment Outstanding" statement to send to customers: unpaid invoices grouped by customer.')}</div>
+<div class="bar" style="margin:0 0 8px"><select data-k="sc"><option value="">${L('Semua pelanggan','All customers')} (${cs.length})</option>${cs.map(c=>`<option value="${esc(c)}"${F.sc===c?' selected':''}>${esc(c)}</option>`).join('')}</select><input type="date" data-k="sd" value="${esc(d)}" title="${L('Sehingga tarikh','As at date')}"></div>
+<div style="margin-bottom:8px"><b>${P.length}</b> ${L('invois','invoices')} &middot; ${L('Baki','Balance')} <b>RM ${m(P.reduce((a,v)=>a+stmDue(v),0))}</b></div>
+<button class="p" data-a="stmprint"${P.length?'':' disabled'}>&#128438; ${L('Jana penyata / PDF','Generate statement / PDF')}</button></div>`}
+function printStmt(){const d=F.sd||today(),C=CO(),O=stmOpen(d).filter(v=>!F.sc||ckey(v)===F.sc);if(!O.length)return say(L('Tiada invois belum dibayar.','No unpaid invoices.'));
+ const dmy=x=>x?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):'',G={};O.forEach(v=>(G[ckey(v)]=G[ckey(v)]||[]).push(v));
+ const mon=new Date(d+'T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}).toUpperCase();let grand=0;
+ const secs=Object.keys(G).sort().map(k=>{const V=G[k].sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));let st=0;
+  const rows=V.map((v,i)=>{const due=stmDue(v),pd=+v.paid||0;st+=due;return`<tr><td class="c">${i+1}</td><td class="c">${dmy(v.inv_date)}</td><td class="c"><b>${esc(v.no||'')}</b></td><td class="c">${esc(v.ref||'')}</td><td>${esc((v.customer||'').trim()||'CASH SALES')}</td><td class="r">${m(v.total)}</td><td class="c">${pd>0?`<b class="pp">Partial<br>RM ${m(pd)}</b>`:'<b class="up">Unpaid</b>'}</td><td class="c">${pd>0?dmy(v.paid_date):''}</td><td class="r"><b>${m(due)}</b></td><td></td></tr>`}).join('');grand+=st;
+  return`<div class="cu">${esc(k)}</div><table><thead><tr><th style="width:8mm">No</th><th style="width:22mm">INV Date</th><th style="width:24mm">INV No</th><th style="width:30mm">Ref / PO / DO</th><th>To</th><th style="width:26mm">Amount Inv (RM)</th><th style="width:24mm">Payment In</th><th style="width:22mm">Payment Date</th><th style="width:26mm">Balance (RM)</th><th style="width:34mm">Note</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="8" class="r">Total</td><td class="r">RM ${m(st)}</td><td></td></tr></tfoot></table>`}).join('');
+ const css=`@page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{margin:0;font:11px/1.4 Arial,Helvetica,sans-serif;color:#000}.hd{border-bottom:2px solid #000;padding-bottom:6px}.hd b{font-size:15px;display:block}h1{text-align:center;font-size:16px;margin:12px 0 2px}.sub{text-align:center;color:#444;margin:0 0 8px}.cu{font-weight:700;font-size:12px;margin:12px 0 4px;text-transform:uppercase}table{width:100%;border-collapse:collapse;table-layout:fixed}tr{page-break-inside:avoid}th,td{border:1px solid #999;padding:4px 5px;vertical-align:top;word-wrap:break-word}th{background:#e8e8e8;font-size:10px;text-transform:uppercase}.c{text-align:center}.r{text-align:right;white-space:nowrap}tfoot td{font-weight:700;background:#f4f4f4}.up{color:#c0392b}.pp{color:#b9770e}.gt{text-align:right;margin-top:14px}.gt span{display:inline-block;border:2px solid #000;padding:6px 14px;font-size:14px;font-weight:700}.ft{margin-top:14px;font-size:10.5px;color:#333}`;
+ const html=`<div class="hd"><b>${esc(C.name)}${C.ssm?' ('+esc(C.ssm)+')':''}</b><div>${esc(C.addr||'').replace(/\n/g,'<br>')}</div><div>${C.tel?'Tel : '+esc(C.tel):''}${C.tel&&C.email?' | ':''}${C.email?'Email : '+esc(C.email):''}</div></div>
+<h1>PAYMENT OUTSTANDING ${esc(mon)}</h1><div class="sub">Statement as at ${dmy(d)}${F.sc?' &middot; '+esc(F.sc):''}</div>${secs}
+<div class="gt"><span>TOTAL OUTSTANDING : RM ${m(grand)}</span></div>
+<div class="ft">${C.acc?`<b>Payment details:</b> ${esc(C.bank||'')} &middot; ${esc(C.holder||C.name)} &middot; <b>${esc(C.acc)}</b><br>`:''}Please ignore this statement if payment has been made. Thank you.</div>`;
+ const old=document.getElementById('pfr');if(old)old.remove();const fr=document.createElement('iframe');fr.id='pfr';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(fr);
+ const D=fr.contentDocument;D.open();D.write('<!DOCTYPE html><html lang="en" translate="no"><head><meta charset="utf-8"><title>Payment Outstanding '+esc(mon)+'</title><style>'+css+'</style></head><body>'+html+'</body></html>');D.close();
+ setTimeout(()=>{fr.contentWindow.focus();fr.contentWindow.print();setTimeout(()=>fr.remove(),60000)},300)}
 function printReport(){const R=repData(F.am||today().slice(0,7)),C=CO(),row=(a,b)=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`;
  const html=`<h1>${esc(C.name)}</h1><div>${L('Laporan Bulanan','Monthly Report')} &middot; ${R.mo} &middot; ${L('Dicetak','Printed')} ${today()}</div>
 <h2>${L('Ringkasan','Summary')}</h2><table>${row(L('Jualan','Sales'),m(R.js))}${row(L('Diterima','Received'),m(R.got))}${row(L('Belum diterima','Receivable'),m(R.js-R.got))}${row(L('Untung kasar (anggaran)','Gross profit (estimate)'),m(R.gp))}${row(L('Pembelian','Purchases'),m(R.pt))}${row(L('Belum dibayar (pembekal)','Payable (suppliers)'),m(R.pt-R.pp))}${row(L('Perbelanjaan lain','Other expenses'),m(R.ex))}${row('<b>'+L('Untung bersih','Net profit')+'</b>','<b>'+m(R.js-R.pt-R.ex)+'</b>')}</table>
@@ -480,6 +503,7 @@ rep(){const R=repData(F.am||today().slice(0,7));
 <div class="box"><h3>Barang paling laku</h3><ul class="ls">${R.ti.map(t=>`<li><span><b>${esc(t.pn)}</b><br><small class="mut">${esc(t.name)} &middot; ${r2(t.q)} unit</small></span><b>${m(t.a)}</b></li>`).join('')||'<li class="mut">Tiada jualan</li>'}</ul></div>
 <div class="box"><h3>Kaedah bayaran</h3><ul class="ls">${R.pm.map(([k,v])=>`<li><span>${esc(k)}</span><b>${m(v)}</b></li>`).join('')||'<li class="mut">Tiada bayaran</li>'}</ul></div>
 <div class="box"><h3>Eksport data (CSV / Excel)</h3><div class="bar" style="margin:0">${[['stk','Stok'],['inv','Invois'],['lines','Baris invois'],['pur','Pembelian'],['kos','Kos'],['cus','Pelanggan']].map(x=>`<button data-a="csv" data-id="${x[0]}">&#8681; ${x[1]}</button>`).join('')}</div><div class="mut" style="margin-top:6px">Invois, baris invois, pembelian dan kos ikut bulan dipilih.</div></div></div>
+${stmCard()}
 <h2>Semakan (check and balance)</h2>${R.C.map(c=>`<div class="box" style="margin-bottom:6px;display:flex;justify-content:space-between;gap:10px"><span>${esc(c[1])}</span><b class="${c[0]?'ok':'bad'}" style="font-size:14px">${c[0]?'Lulus':'Semak'}</b></div>`).join('')}`},
 set(){const C=CO(),u=S.users,up=S.up||{perms:['stk','inv'],role:'clerk'};
  const fld=(k,l,t)=>`<label class="fl${t==='w'?' w':''}">${l}<input data-k="c_${k}" value="${esc(F['c_'+k]??C[k])}"></label>`,ta=(k,l)=>`<label class="fl w">${l}<textarea data-k="c_${k}" rows="2">${esc(F['c_'+k]??C[k])}</textarea></label>`;
@@ -509,6 +533,7 @@ async function act(a,id,mth){
  if(a==='cnew'){const c=custs().find(x=>x.k===id);if(!c)return;if(draft.length&&!cf('Baris yang belum disimpan akan diganti. Teruskan?'))return;draft=[];S.editId=null;F.cu=c.name==='CASH SALES'?'':c.name;F.ad=c.addr||'';tab='inv';S.sel=null;render();return window.scrollTo(0,0)}
  if(a==='csv')return exportCSV(id);
  if(a==='repprint')return printReport();
+ if(a==='stmprint')return printStmt();
  if(a==='savecfg'){const d={};Object.keys(CO0).forEach(k=>{d[k]=(F['c_'+k]??CO()[k]??'').toString().trim()});
   if(await ok(await sb.from('settings').upsert({id:'company',data:d}),L('Maklumat syarikat disimpan.','Company details saved.'))){Object.keys(CO0).forEach(k=>delete F['c_'+k]);await load()}return}
  if(a==='uperm'){const up=S.up||(S.up={perms:['stk','inv'],role:'clerk'});up.perms=up.perms.includes(id)?up.perms.filter(x=>x!==id):[...up.perms,id];return render()}
@@ -611,7 +636,7 @@ document.addEventListener('change',async e=>{const t=e.target,k=t.dataset.k,f=t.
  if(XF&&t.dataset.xv!==undefined){t.checked?XF.sel.add(t.dataset.xv):XF.sel.delete(t.dataset.xv);const al=document.querySelector('#xf [data-xall]');if(al)al.checked=XF.shown.every(v=>XF.sel.has(v));return}
  if(XF&&t.dataset.xall!==undefined){XF.shown.forEach(v=>t.checked?XF.sel.add(v):XF.sel.delete(v));document.querySelectorAll('#xf [data-xv]').forEach(c=>c.checked=t.checked);return}
  if(k==='so')S.xs=null;
- if(['am','hm','so','qm','km','cso','ivm'].includes(k))return render();
+ if(['am','hm','so','qm','km','cso','ivm','sc','sd'].includes(k))return render();
  if(k==='u_rl'){const up=S.up||(S.up={perms:['stk','inv'],role:'clerk'});up.role=t.value;return render()}
  if(k==='lw'){try{localStorage.setItem('lowQty',t.value)}catch(x){}return render()}
  if(k==='pn'&&tab==='stk'){const it=S.items.find(i=>i.pn===t.value.trim());if(it){F.nm=it.name;F.hb=it.buy;F.hj=it.sell;delete F.qt}delete F.qm;render();const q=document.querySelector('[data-k="qt"]');if(q&&it)q.focus();return}
