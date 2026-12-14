@@ -530,6 +530,8 @@ EN_RX.push([/^Load (\d+)$/,"Load $1"],[/^Barang (\d+)$/,"Item $1"]);
 EN_RX.push([/^Semua Bulan \((\d+)\)$/,"All Months ($1)"]);
 EN_RX.unshift([/^Invois pelanggan job ini (.+) − Kos sub job ini (.+) =$/,"This job's customer invoices $1 − This job's sub cost $2 ="],[/^(\d+) job · job ini (.+)$/,"$1 jobs · this job $2"]);
 EN_RX.push([/^Pautan DO Pemandu Sewa · (.+)$/,"Rented Driver DO Link · $1"]);
+Object.assign(EN,{"Penyata Invois Belum Dibayar (Pelanggan)":"Customer Statement – Unpaid Invoices","Pelanggan":"Customer","Sehingga tarikh":"As at date","Jana Penyata / Simpan PDF":"Generate Statement / Save PDF","Tiada invois belum dibayar.":"No unpaid invoices.","(Tiada pelanggan)":"(No customer)","Penyata \"Payment Outstanding\" untuk dihantar kepada pelanggan: senarai invois yang belum dibayar mengikut pelanggan, dengan logo syarikat.":"\"Payment Outstanding\" statement to send to customers: unpaid invoices grouped by customer, with the company logo."});
+EN_RX.push([/^Semua pelanggan \((\d+)\)$/,"All customers ($1)"],[/^invois · Baki RM (.+)$/,"invoices · Balance RM $1"]);
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -1112,6 +1114,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.dataset.stm){const k=t.dataset.stm;if(k==="asAt"){if(!/^\d{4}-\d{2}-\d{2}$/.test(t.value))return;S.stm.asAt=t.value}else S.stm.cust=t.value;render();return}
   if(t.dataset.rep){if(t.dataset.rep==="month"){if(/^\d{4}-\d{2}$/.test(t.value)&&+t.value.slice(0,4)>=1990)S.rep.month=t.value}else S.rep.scope=t.value;return}
   if(t.dataset.cost==="month"){if(/^\d{4}-\d{2}$/.test(t.value)&&+t.value.slice(0,4)>=1990&&+t.value.slice(0,4)<=2100){S.cost.month=t.value;render()}return}
   if(t.dataset.pay){const k=t.dataset.pay;
@@ -2054,8 +2057,61 @@ VIEWS.laporan=()=>{const R=S.rep;const multi=(S.orgs||[]).filter(o=>o.role==="ad
    <p style="color:var(--muted);margin:0 0 12px">Laporan PDF 2 muka surat: jualan, kutipan, hutang, prestasi setiap lori (jualan, kos, gaji, untung), pelanggan utama, gaji dan dokumen kenderaan.</p>
    <div class="paybar" style="padding:0;border:0;box-shadow:none;margin:0 0 14px"><div class="fld"><label for="r-month">Bulan</label><input id="r-month" type="month" data-rep="month" value="${esc(R.month)}"></div>
    ${multi?`<div class="fld"><label for="r-scope">Syarikat</label><select id="r-scope" data-rep="scope"><option value="org" ${R.scope==="org"?"selected":""}>${esc(S.orgName||"Syarikat ini")} sahaja</option><option value="all" ${R.scope==="all"?"selected":""}>Gabungan semua syarikat</option></select></div>`:""}</div>
-   <button class="btn pri" data-act="repmake" ${R.busy?"disabled":""}>${R.busy?"Menyediakan…":"Jana Laporan / Simpan PDF"}</button></div>`;
+   <button class="btn pri" data-act="repmake" ${R.busy?"disabled":""}>${R.busy?"Menyediakan…":"Jana Laporan / Simpan PDF"}</button></div>`+stmtCard();
   return{cp,main}};
+/* Penyata invois belum dibayar untuk pelanggan (Payment Outstanding) */
+S.stm={cust:"",asAt:""};
+const stmCid=v=>v.customerId||"_";const stmCName=id=>id==="_"?"(Tiada pelanggan)":custName(id);
+const stmPaid=(v,asAt)=>(v.payments||[]).filter(p=>!p.date||p.date<=asAt).reduce((a,p)=>a+n(p.amount),0);
+const stmDue=(v,asAt)=>Math.max(0,invCalc(v).total-stmPaid(v,asAt));
+const stmOpen=asAt=>(S.invoices||[]).filter(v=>v.status==="posted"&&(!v.date||v.date<=asAt)&&stmDue(v,asAt)>0.004);
+function stmtCard(){const M=S.stm,asAt=M.asAt||todayISO(),open=stmOpen(asAt);
+  const cs=[...new Set(open.map(stmCid))].map(id=>({id,name:stmCName(id)})).sort((a,b)=>a.name.localeCompare(b.name));
+  if(M.cust&&!cs.some(c=>c.id===M.cust))M.cust="";
+  const tot=open.filter(v=>!M.cust||stmCid(v)===M.cust).reduce((a,v)=>a+stmDue(v,asAt),0);
+  return `<div class="sheet repcard" style="margin-top:16px"><h2 class="sec" style="margin-top:0">Penyata Invois Belum Dibayar (Pelanggan)</h2>
+   <p style="color:var(--muted);margin:0 0 12px">Penyata "Payment Outstanding" untuk dihantar kepada pelanggan: senarai invois yang belum dibayar mengikut pelanggan, dengan logo syarikat.</p>
+   <div class="paybar" style="padding:0;border:0;box-shadow:none;margin:0 0 14px"><div class="fld"><label for="s-cust">Pelanggan</label><select id="s-cust" data-stm="cust"><option value="">Semua pelanggan (${cs.length})</option>${cs.map(c=>`<option value="${esc(c.id)}" ${M.cust===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
+   <div class="fld"><label for="s-asat">Sehingga tarikh</label><input id="s-asat" type="date" data-stm="asAt" value="${esc(asAt)}"></div></div>
+   <p style="margin:0 0 12px"><b>${open.filter(v=>!M.cust||stmCid(v)===M.cust).length}</b> invois · Baki <b>RM ${rmFmt.format(tot)}</b></p>
+   <button class="btn pri" data-act="stmmake" ${open.length?"":"disabled"}>Jana Penyata / Simpan PDF</button></div>`}
+ACT.stmmake=()=>{const html=buildStmt(S.stm.cust,S.stm.asAt||todayISO());if(html)printHTML(html);else toast("Tiada invois belum dibayar.")};
+function buildStmt(cust,asAt){
+  const nm=id=>id==="_"?"(No customer)":custName(id),C=S.company,logo=C.logo||defLogo(),f=x=>rmFmt.format(n(x));
+  const open=stmOpen(asAt).filter(v=>!cust||stmCid(v)===cust);if(!open.length)return"";
+  const ino=v=>String(v.no||"");const sortNo=(a,b)=>ino(a).localeCompare(ino(b),undefined,{numeric:true});
+  const groups={};open.forEach(v=>{(groups[stmCid(v)]=groups[stmCid(v)]||[]).push(v)});
+  const keys=Object.keys(groups).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  const pic=j=>String((j&&j.supervisor)||"").replace(/\([^)]*\)/g,"").replace(/[+\d][\d\s-]{6,}\d/g,"").replace(/[\s,/-]+$/,"").trim();
+  const site=j=>{if(!j)return"";const d=String(j.dropoff||"").trim(),s=String(j.site||"").trim();return d||s||String(j.pickup||"").trim()};
+  const mon=new Date(asAt+"T00:00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  let grand=0;
+  const secs=keys.map(k=>{const L=groups[k].sort(sortNo);let st=0;
+    const rows=L.map((v,i)=>{const c=invCalc(v),due=stmDue(v,asAt),j=v.jobId?byId("jobs",v.jobId):null;st+=due;
+      const pays=(v.payments||[]).filter(p=>n(p.amount)>0&&(!p.date||p.date<=asAt));const lastP=pays.map(p=>p.date||"").sort().pop();
+      const paid=pays.reduce((a,p)=>a+n(p.amount),0);
+      return `<tr><td class="c">${i+1}</td><td class="c">${dmy(v.date)}</td><td class="c b">${esc(v.no||"—")}</td><td class="c">${esc((j&&doNos(j))||"")}</td><td>${esc(nm(k))}</td><td>${esc(pic(j))}</td><td class="r">${f(c.total)}</td><td class="c">${paid>0?`<span class="pp">Partial<br>RM ${f(paid)}</span>`:`<span class="up">Unpaid</span>`}</td><td class="c">${lastP?dmy(lastP):""}</td><td class="r b">${f(due)}</td><td>${esc(site(j))}</td><td></td></tr>`}).join("");
+    grand+=st;
+    return `<div class="cu">${esc(nm(k))}</div><table><thead><tr><th style="width:7mm">No</th><th style="width:20mm">INV Date</th><th style="width:22mm">INV No</th><th style="width:22mm">DO No</th><th style="width:40mm">To</th><th style="width:30mm">PIC</th><th style="width:22mm">Amount Inv (RM)</th><th style="width:22mm">Payment In</th><th style="width:20mm">Payment Date</th><th style="width:22mm">Balance (RM)</th><th>Site</th><th style="width:18mm">Note</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="9" class="r">Total</td><td class="r">RM ${f(st)}</td><td colspan="2"></td></tr></tfoot></table>`}).join("");
+  const css=`@page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{margin:0;background:#eee;font:11px/1.4 Arial,Helvetica,sans-serif;color:#1d1d1f}
+.page{width:297mm;min-height:210mm;margin:10px auto;background:#fff;padding:9mm 10mm}
+.hd{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1d1d1f;padding-bottom:8px}.hd img{height:62px;max-width:130px;object-fit:contain}.co b{font-size:15px;display:block}.co span{display:block;color:#333}
+h1{text-align:center;font-size:17px;margin:12px 0 2px;letter-spacing:.5px}.sub{text-align:center;color:#555;margin:0 0 10px}
+.cu{font-weight:700;font-size:12px;margin:12px 0 4px;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;table-layout:fixed;page-break-inside:auto}td{word-wrap:break-word}tr{page-break-inside:avoid}th,td{border:1px solid #999;padding:4px 5px;vertical-align:top}th{background:#e8edf3;font-size:10px;text-transform:uppercase}
+td.c{text-align:center}td.r{text-align:right;white-space:nowrap}td.b,.b{font-weight:700}tfoot td{font-weight:700;background:#f4f4f4}
+.up{color:#c0392b;font-weight:700}.pp{color:#b9770e;font-weight:700}
+.gt{display:flex;justify-content:flex-end;margin-top:14px}.gt div{border:2px solid #1d1d1f;padding:6px 14px;font-size:14px;font-weight:700}
+.ft{margin-top:14px;color:#444;font-size:10.5px}
+@media print{body{background:#fff}.page{margin:0;width:auto;min-height:0;padding:0}}
+@media screen and (max-width:1100px){.page{zoom:.5}}`;
+  return `<!doctype html><html lang="en" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment Outstanding ${esc(mon)}</title><style>${css}</style></head><body><div class="page">
+<div class="hd">${logo?`<img src="${esc(logo)}" alt="">`:""}<div class="co"><b>${esc(C.name||orgLabel())}${C.regNo?" ("+esc(C.regNo)+")":""}</b><span>${esc(C.address||"").replace(/\n/g,"<br>")}</span><span>${C.phone?"Tel : "+esc(C.phone):""}${C.phone&&C.email?" | ":""}${C.email?"Email : "+esc(C.email):""}</span></div></div>
+<h1>PAYMENT OUTSTANDING ${esc(mon.toUpperCase())}</h1><p class="sub">Statement as at ${dmy(asAt)}${cust?" · "+esc(nm(cust)):""}</p>
+${secs}
+<div class="gt"><div>TOTAL OUTSTANDING : RM ${f(grand)}</div></div>
+${C.bankAcc?`<div class="ft"><b>Payment details:</b> ${esc(C.bank||"")} · ${esc(C.bankHolder||C.name||"")} · <b>${esc(C.bankAcc)}</b><br>Please ignore this statement if payment has been made. Thank you.</div>`:`<div class="ft">Please ignore this statement if payment has been made. Thank you.</div>`}
+</div></body></html>`}
 ACT.repmake=async()=>{const R=S.rep;if(R.busy)return;R.busy=true;render();
   try{const html=await buildReport(R.month,R.scope);if(html)printHTML(html)}catch(e){console.error(e);toast("Laporan tidak dapat disediakan. Cuba lagi.")}
   R.busy=false;render()};
