@@ -81,7 +81,8 @@ th:first-child,td:first-child,.l{text-align:left}td input{width:78px;text-align:
 .ch rect.b{fill:var(--ac)}.ch rect.b.cur{fill:var(--gold)}.ch text{font:11px Inter,sans-serif;fill:var(--mut)}.ch .gl{stroke:var(--ln)}
 #tip{position:fixed;pointer-events:none;background:#0f3340;color:#fff;padding:6px 10px;border-radius:6px;font-size:12.5px;z-index:98;display:none;white-space:nowrap}
 .cntbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--wbg);border:1px solid var(--wbd);border-radius:10px;padding:10px 12px;margin-bottom:10px}
-.usr a.sw{display:inline-flex;align-items:center;gap:2px}@media(max-width:760px){.swl{display:none}}
+.usr a.sw{display:inline-flex;align-items:center;gap:2px}
+.usr a.nbell{position:relative}.nbell .nb{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center}.nbell .nb:empty{display:none}@media(max-width:760px){.swl{display:none}}
 .lg{display:inline-flex;border:1px solid rgba(255,255,255,.35);border-radius:6px;overflow:hidden}.lg a{padding:5px 9px!important;border:0!important;border-radius:0!important;color:#cfe0e8;text-decoration:none;font-weight:600;font-size:12px}.lg a.on{background:var(--gold);color:#1a1307}
 #login .lg{border-color:var(--bd)}#login .lg a{color:var(--mut)}
 th .xh{display:inline-flex;align-items:center;gap:4px}.xb{padding:1px 6px!important;border-radius:4px!important;font-size:11px;line-height:1.4;color:var(--mut);background:var(--in)}.xb::after{content:attr(data-ic)}.xb.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -411,6 +412,32 @@ function stmView(doc){const old=document.getElementById('stmv');if(old)old.remov
  const fit=()=>{try{const d=f.contentDocument,h=Math.max(d.documentElement.scrollHeight,d.body.scrollHeight),k=Math.min(1,(sc.clientWidth-16)/1100);f.style.height=h+'px';f.style.transform='scale('+k+')';bx.style.width=Math.round(1100*k)+'px';bx.style.height=Math.ceil(h*k)+'px'}catch(e){}};
  f.onload=()=>{fit();setTimeout(fit,300)};f.srcdoc=doc;
  v.addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;e.stopPropagation();if(b.dataset.sv==='x'){v.remove();return}try{const w=f.contentWindow;w.focus();w.print()}catch(x){say(L('Tidak dapat mencetak.','Unable to print.'))}})}
+/* ---------- notifikasi admin: invois baharu oleh staf (perlu kolum created_by & created_at) ---------- */
+let ME=null,NI=[],NTOP=null;
+const nKey=()=>'im-nseen:'+(ME||'');
+const nSeen=()=>{try{const v=localStorage.getItem(nKey());if(v===null){localStorage.setItem(nKey(),String(Date.now()));return Date.now()}return+v||0}catch(e){return 0}};
+const nCount=()=>{const s=nSeen();return NI.filter(x=>x.t>s).length};
+const nWho=id=>{const u=(S.users||[]).find(x=>x.id===id);return u?(u.name||u.email):L('Staf','Staff')};
+function nBadge(){const b=$('nbadge');if(b){const c=nCount();b.textContent=c?(c>99?'99+':c):''}}
+async function nPoll(){if(role!=='owner'||!ME)return;try{
+  const since=new Date(Date.now()-30*864e5).toISOString();
+  const r=await sb.from('invoices').select('id,no,customer,total,inv_date,created_by,created_at').neq('created_by',ME).gte('created_at',since).order('created_at',{ascending:false}).limit(60);
+  if(r.error)return;if(S.users===null||S.users===undefined)await loadUsers();
+  NI=(r.data||[]).map(v=>({t:Date.parse(v.created_at),v}));const top=NI[0]?NI[0].t:0;
+  if(NTOP!==null&&top>NTOP){const fresh=NI.filter(x=>x.t>NTOP);fresh.slice(0,3).forEach(x=>nAlert(x.v));if(!S.invs.some(v=>v.id===fresh[0].v.id)&&!S.op&&!S.editId)load()}
+  NTOP=Math.max(NTOP||0,top);nBadge()}catch(e){}}
+function nAlert(v){const t=L('Invois baharu ','New invoice ')+(v.no||'')+' · '+nWho(v.created_by),b=((v.customer||'').trim()||'CASH SALES')+' · RM '+m(v.total);say('🔔 '+t+' — '+b);
+  try{if(window.Notification&&Notification.permission==='granted'){const opt={body:b,icon:'../assets/icon-192.png',tag:'im-inv-'+v.id};navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(g=>g?g.showNotification(t,opt):new Notification(t,opt)).catch(()=>{}):new Notification(t,opt)}}catch(e){}}
+function nInit(){nPoll();setInterval(()=>{if(document.visibilityState==='visible')nPoll()},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nPoll()});
+  try{if(window.Notification&&Notification.permission==='default')document.addEventListener('click',function f(){document.removeEventListener('click',f);try{Notification.requestPermission()}catch(e){}},{once:true})}catch(e){}}
+function nAgo(t){const mi=Math.round((Date.now()-t)/6e4);if(mi<1)return L('baru sahaja','just now');if(mi<60)return mi+L(' min lalu',' min ago');const h=Math.round(mi/60);if(h<24)return h+L(' jam lalu',' h ago');const d=new Date(t);return d.toLocaleDateString('en-GB')+' '+d.toTimeString().slice(0,5)}
+function nOpen(){const seen=nSeen(),old=$('nview');if(old)old.remove();const v=document.createElement('div');v.id='nview';
+  v.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 60px) 12px 12px';
+  const items=NI.length?NI.map(x=>`<button data-nv="${x.v.id}" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd,#ddd);background:${x.t>seen?'rgba(59,130,166,.12)':'transparent'};color:inherit;padding:10px 12px;font:inherit;cursor:pointer"><b>&#129534; ${esc(L('Invois baharu ','New invoice ')+(x.v.no||''))}</b>${x.t>seen?' <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b82a6"></span>':''}<br><span class="mut">${esc(nWho(x.v.created_by))} &middot; ${esc((x.v.customer||'').trim()||'CASH SALES')} &middot; RM ${m(x.v.total)}</span><br><small class="mut">${esc(nAgo(x.t))}</small></button>`).join(''):`<div class="mut" style="padding:14px">${L('Tiada invois baharu daripada staf dalam 30 hari lepas.','No new invoices from staff in the last 30 days.')}</div>`;
+  v.innerHTML=`<div class="box" style="width:100%;max-width:460px;padding:0;overflow:hidden"><div style="display:flex;align-items:center;padding:12px;border-bottom:1px solid var(--bd,#ddd)"><b style="font-size:15px">${L('Notifikasi','Notifications')}</b><span style="flex:1"></span><button data-nx="1">${L('Tutup','Close')}</button></div><div style="max-height:65vh;overflow:auto">${items}</div></div>`;
+  document.body.appendChild(v);
+  v.addEventListener('click',e=>{e.stopPropagation();if(e.target===v||e.target.closest('[data-nx]')){v.remove();return}const b=e.target.closest('[data-nv]');if(!b)return;v.remove();const go=()=>{tab='inv';S.sel=(S.invs.find(x=>String(x.id)===b.dataset.nv)||{}).id||null;render()};S.invs.some(x=>String(x.id)===b.dataset.nv)?go():load().then(go)});
+  try{localStorage.setItem(nKey(),String(Date.now()))}catch(e){}nBadge()}
 function printReport(){const R=repData(F.am||today().slice(0,7)),C=CO(),row=(a,b)=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`;
  const html=`<h1>${esc(C.name)}</h1><div>${L('Laporan Bulanan','Monthly Report')} &middot; ${R.mo} &middot; ${L('Dicetak','Printed')} ${today()}</div>
 <h2>${L('Ringkasan','Summary')}</h2><table>${row(L('Jualan','Sales'),m(R.js))}${row(L('Diterima','Received'),m(R.got))}${row(L('Belum diterima','Receivable'),m(R.js-R.got))}${row(L('Untung kasar (anggaran)','Gross profit (estimate)'),m(R.gp))}${row(L('Pembelian','Purchases'),m(R.pt))}${row(L('Belum dibayar (pembekal)','Payable (suppliers)'),m(R.pt-R.pp))}${row(L('Perbelanjaan lain','Other expenses'),m(R.ex))}${row('<b>'+L('Untung bersih','Net profit')+'</b>','<b>'+m(R.js-R.pt-R.ex)+'</b>')}</table>
@@ -529,7 +556,7 @@ hr(){return`<div class="form">${inp('h1','Nama staf','w')}${inp('h2','Jawatan')}
 <div class="bar"><input type="month" data-k="hm" value="${F.hm||today().slice(0,7)}"><button class="p" data-a="payroll">Rekod gaji bulan ini</button></div><div class="mut">Gaji direkod sebagai perbelanjaan, sekali sahaja setiap staf setiap bulan. KWSP dan PERKESO belum dikira.</div>`}};
 function mobTables(){document.querySelectorAll('#app .wrap table').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());t.querySelectorAll('tbody tr').forEach(r=>{[...r.children].forEach((c,i)=>{if(c.colSpan>1)return;c.setAttribute('data-label',h[i]||'')})})})}
 function render(){const al=myTabs();if(!al.length){$('app').innerHTML=`<div class="top"><div class="in"><div class="brand"><i>IM</i>IM Hydraulics &amp; Tools</div><div class="usr"><a href="#" data-a="out">Log keluar</a></div></div></div><div class="pg"><div class="box" style="margin-top:20px">${L('Akaun anda belum diberi akses. Minta Admin tetapkan akses di Tetapan.','Your account has no access yet. Ask the Admin to set your access in Settings.')}</div></div>`;return}if(!al.includes(tab))tab=al[0];
- $('app').innerHTML=`<div class="top"><div class="in"><div class="brand"><i>IM</i>IM Hydraulics &amp; Tools</div><nav class="tabs">${al.map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${TABS[t]}</button>`).join('')}</nav><div class="usr">${multiCo()?`<a href="https://aqssupplyent.github.io/aqs-hire/?pilih" class="sw" title="${L('Tukar Syarikat','Switch Company')}">&#8644;<span class="swl"> ${L('Tukar Syarikat','Switch Company')}</span></a>`:''}${thBtn()}<span class="lg" data-nt><a href="#" data-a="lang" data-id="ms" class="${LANG==='ms'?'on':''}">BM</a><a href="#" data-a="lang" data-id="en" class="${LANG==='en'?'on':''}">EN</a></span><span>${esc({owner:'Admin',clerk:L('Staf','Staff'),hr:'HR'}[role]||role)}</span><a href="#" data-a="out">Log keluar</a></div></div></div>
+ $('app').innerHTML=`<div class="top"><div class="in"><div class="brand"><i>IM</i>IM Hydraulics &amp; Tools</div><nav class="tabs">${al.map(t=>`<button data-a="tab" data-id="${t}" class="${t===tab?'on':''}">${TABS[t]}</button>`).join('')}</nav><div class="usr">${multiCo()?`<a href="https://aqssupplyent.github.io/aqs-hire/?pilih" class="sw" title="${L('Tukar Syarikat','Switch Company')}">&#8644;<span class="swl"> ${L('Tukar Syarikat','Switch Company')}</span></a>`:''}${role==='owner'?`<a href="#" data-a="nbell" class="nbell" title="${L('Notifikasi','Notifications')}">&#128276;<span class="nb" id="nbadge">${nCount()||''}</span></a>`:''}${thBtn()}<span class="lg" data-nt><a href="#" data-a="lang" data-id="ms" class="${LANG==='ms'?'on':''}">BM</a><a href="#" data-a="lang" data-id="en" class="${LANG==='en'?'on':''}">EN</a></span><span>${esc({owner:'Admin',clerk:L('Staf','Staff'),hr:'HR'}[role]||role)}</span><a href="#" data-a="out">Log keluar</a></div></div></div>
 <div class="pg"><div class="ph"><h2>${TABS[tab]}</h2><span class="mut">versi cetak 18-11-x</span><button class="g" data-a="load">&#8635; Refresh</button></div><div id="st" class="mut" style="min-height:20px"></div>${V[tab]()}</div>`;mobTables()}
 async function ok(r,msg){if(r.error){const em=r.error.message||'';say(/pay_method|'notes'|notes.*column|column.*notes|'files'|files.*column/.test(em)?L('Kolum kaedah bayaran belum ada. Jalankan SQL dalam Supabase dahulu.','Payment method column missing. Run the SQL in Supabase first.'):'Ralat: '+em);return false}if(msg)say(msg);return true}
 async function act(a,id,mth){
@@ -539,6 +566,7 @@ async function act(a,id,mth){
  if(a==='cnew'){const c=custs().find(x=>x.k===id);if(!c)return;if(draft.length&&!cf('Baris yang belum disimpan akan diganti. Teruskan?'))return;draft=[];S.editId=null;F.cu=c.name==='CASH SALES'?'':c.name;F.ad=c.addr||'';tab='inv';S.sel=null;render();return window.scrollTo(0,0)}
  if(a==='csv')return exportCSV(id);
  if(a==='repprint')return printReport();
+ if(a==='nbell')return nOpen();
  if(a==='stmprint')return printStmt();
  if(a==='savecfg'){const d={};Object.keys(CO0).forEach(k=>{d[k]=(F['c_'+k]??CO()[k]??'').toString().trim()});
   if(await ok(await sb.from('settings').upsert({id:'company',data:d}),L('Maklumat syarikat disimpan.','Company details saved.'))){Object.keys(CO0).forEach(k=>delete F['c_'+k]);await load()}return}
@@ -664,7 +692,7 @@ async function boot(){trDom(document.body);
  const hm=location.hash.match(/sso=([^&]+)&rt=([^&]+)/);if(hm){try{localStorage.setItem('im-multi',/multi=1/.test(location.hash)?'1':'0')}catch(e){}history.replaceState(null,'',location.pathname+location.search);try{await sb.auth.setSession({access_token:decodeURIComponent(hm[1]),refresh_token:decodeURIComponent(hm[2])})}catch(e){}}
  const{data}=await sb.auth.getSession();
  if(!data.session){if(/[?&]masuk\b/.test(location.search)){$('login').style.display='';return}return location.replace(AQS_URL+'?keluar')}
- const p=await sb.from('profiles').select('*').eq('id',data.session.user.id).single();role=p.data?p.data.role:'clerk';PERMS=p.data&&Array.isArray(p.data.perms)?p.data.perms:[];$('login').style.display='none';await load()}
+ ME=data.session.user.id;const p=await sb.from('profiles').select('*').eq('id',data.session.user.id).single();role=p.data?p.data.role:'clerk';PERMS=p.data&&Array.isArray(p.data.perms)?p.data.perms:[];$('login').style.display='none';await load();if(role==='owner')nInit()}
 $('go').onclick=async()=>{$('lm').textContent='Sedang log masuk...';
  const r=await sb.auth.signInWithPassword({email:$('em').value.trim().toLowerCase(),password:$('pw').value});
  if(!r.error){$('lm').textContent='';return boot()}
