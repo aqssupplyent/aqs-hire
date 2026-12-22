@@ -536,6 +536,7 @@ Object.assign(EN,{"Penyata Invois Belum Dibayar (Pelanggan)":"Customer Statement
 EN_RX.push([/^Semua pelanggan \((\d+)\)$/,"All customers ($1)"],[/^invois · Baki RM (.+)$/,"invoices · Balance RM $1"]);
 Object.assign(EN,{"Notifikasi":"Notifications","Tutup":"Close","Tiada notifikasi dalam 30 hari lepas.":"No notifications in the last 30 days.","Menunggu kelulusan":"Awaiting approval","baru sahaja":"just now"});
 EN_RX.push([/^(\d+) min lalu$/,"$1 min ago"],[/^(\d+) jam lalu$/,"$1 h ago"],[/^Job baharu dari pemandu: (.+)$/,"New job from driver: $1"],[/^Job diterima: (.+)$/,"Job accepted: $1"],[/^DO ditandatangani: (.+)$/,"DO signed: $1"],[/^DO dipinda: (.+)$/,"DO amended: $1"],[/^Resit tuntutan: (.*)$/,"Claim receipt: $1"]);
+Object.assign(EN,{"Kalendar Job (iPhone / Google Calendar)":"Job Calendar (iPhone / Google Calendar)","Job yang Disahkan, Sedang Berjalan dan Selesai akan muncul dalam aplikasi Calendar telefon anda dan dikemas kini sendiri (lebih kurang setiap jam). Pautan ini rahsia: sesiapa yang ada pautan boleh lihat jadual job.":"Confirmed, In Progress and Done jobs appear in your phone's Calendar app and update automatically (about hourly). This link is private: anyone with the link can see the job schedule.","📅 Langgan di iPhone / iPad":"📅 Subscribe on iPhone / iPad","Salin Pautan":"Copy Link","Tukar Pautan":"Change Link","Jana Pautan Kalendar":"Create Calendar Link","Memuatkan…":"Loading…","Pautan kalendar sedia":"Calendar link ready","Pautan disalin":"Link copied","Gagal menyimpan pautan.":"Could not save the link.","iPhone: tekan \"Langgan di iPhone / iPad\" → Subscribe → Done. Google Calendar (komputer): Other calendars → + → From URL → tampal pautan. \"Tukar Pautan\" membatalkan pautan lama.":"iPhone: tap \"Subscribe on iPhone / iPad\" → Subscribe → Done. Google Calendar (computer): Other calendars → + → From URL → paste the link. \"Change Link\" cancels the old link."});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -1087,6 +1088,7 @@ VIEWS.syarikat=()=>{
   <div class="sheet" style="margin-top:16px"><div class="sheet-head"><h2 class="sec">Akaun Log Masuk</h2>${S.me&&S.me.role==="admin"?`<button class="btn sm pri" data-act="staffadd">Tambah Akaun</button>`:""}</div>
    <div class="tbl-wrap"><table class="acctbl"><thead><tr><th>Nama</th><th>E-mel</th><th>Peranan</th><th></th></tr></thead><tbody>${S.staff.map(x=>{const adm=S.me&&S.me.role==="admin",self=String(x.email).toLowerCase()===String(S.userName).toLowerCase();return `<tr><td><b>${esc(x.name||"—")}</b></td><td class="em">${esc(x.email)}</td><td>${x.role==="driver"?`<span class="pill p-amber">Pemandu</span>`:x.role==="staff"?`<span class="pill p-ok">Staf</span><div class="permtxt">${esc(permText(x.perms))}</div>`:`<span class="pill p-info">Admin</span>`}</td><td class="r"><div class="rowacts">${adm?`<button class="btn sm" data-act="staffedit" data-email="${esc(x.email)}">Ubah</button>`:""}${adm&&x.role!=="admin"?`<button class="btn sm" data-act="setpw" data-email="${esc(x.email)}" data-name="${esc(x.name||"")}">Kata Laluan</button>`:""}${adm&&!self?`<button class="btn sm warn" data-act="staffdel" data-email="${esc(x.email)}">Buang</button>`:""}</div></td></tr>`}).join("")||`<tr><td colspan="4" style="color:var(--muted)">Senarai staf tidak dapat dibaca. Jalankan SQL 002 di Supabase.</td></tr>`}</tbody></table></div>
    <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Setiap akaun di sini juga perlu dicipta di Supabase → Authentication → Users → Add user (tanda Auto Confirm User) dengan e-mel dan kata laluan yang sama. Untuk akaun pemandu bersama, e-mel tidak perlu wujud, contohnya pemandu@aqssupply.com.</p></div>
+${calCard()}
   <div class="sheet" style="margin-top:16px"><h2 class="sec">Data Contoh</h2><p style="color:var(--muted);margin:0 0 10px">${nEx?`${nEx} rekod bertanda <span class="ex">contoh</span> ada dalam sistem.`:"Tiada rekod contoh dalam sistem."}</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap">${nEx?`<button class="btn warn" data-act="unseed">Padam Semua Data Contoh</button>`:`<button class="btn" data-act="seed">Muatkan Data Contoh</button>`}</div></div>`;
   return{cp,main};
@@ -2674,6 +2676,20 @@ function modal(title,body,okLabel,onOk,danger){
 }
 function closeModal(){$("#overlay").innerHTML=""}
 
+/* ---------- kalendar iPhone / Google (langganan ICS melalui fungsi "calendar") ---------- */
+S.cal={tok:null,busy:false,loaded:false};
+const calHttps=()=>S.cal.tok?String(CFG.SUPABASE_URL).replace(/\/$/,"")+"/functions/v1/calendar?t="+S.cal.tok:"";
+async function calLoad(){if(S.cal.loaded||S.cal.busy||!S.sb||!S.org)return;S.cal.busy=true;try{const r=await S.sb.from("config").select("data").eq("org",S.org).eq("id","calendar").maybeSingle();S.cal.tok=r&&r.data&&r.data.data&&r.data.data.token||null}catch(e){}S.cal.busy=false;S.cal.loaded=true;if(route.view==="syarikat")render()}
+function calCard(){if(!(S.me&&S.me.role==="admin")&&S.isStaff)return"";if(!S.cal.loaded)setTimeout(calLoad,0);const u=calHttps();
+  return `<div class="sheet" style="margin-top:16px"><h2 class="sec">Kalendar Job (iPhone / Google Calendar)</h2>
+   <p style="color:var(--muted);margin:0 0 10px">Job yang Disahkan, Sedang Berjalan dan Selesai akan muncul dalam aplikasi Calendar telefon anda dan dikemas kini sendiri (lebih kurang setiap jam). Pautan ini rahsia: sesiapa yang ada pautan boleh lihat jadual job.</p>
+   ${!S.cal.loaded?`<p style="color:var(--muted)">Memuatkan…</p>`:u?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="btn pri" href="${esc(u.replace(/^https?:/,"webcal:"))}">📅 Langgan di iPhone / iPad</a><button class="btn" data-act="calcopy">Salin Pautan</button><button class="btn warn" data-act="calnew">Tukar Pautan</button></div>
+   <div class="ro mono" style="font-size:12px;word-break:break-all">${esc(u)}</div>
+   <p style="color:var(--muted);font-size:13px;margin:10px 0 0">iPhone: tekan "Langgan di iPhone / iPad" → Subscribe → Done. Google Calendar (komputer): Other calendars → + → From URL → tampal pautan. "Tukar Pautan" membatalkan pautan lama.</p>`
+   :`<button class="btn pri" data-act="calnew">Jana Pautan Kalendar</button>`}</div>`}
+ACT.calnew=async()=>{if(S.cal.tok&&!confirm("Pautan lama akan berhenti berfungsi. Teruskan?"))return;const a=new Uint8Array(20);crypto.getRandomValues(a);const tok=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
+  try{await save("config","calendar",{token:tok});S.cal.tok=tok;toast("Pautan kalendar sedia");render()}catch(e){toast("Gagal menyimpan pautan.")}};
+ACT.calcopy=async()=>{const u=calHttps();try{await navigator.clipboard.writeText(u);toast("Pautan disalin")}catch(e){prompt("Salin pautan ini:",u)}};
 /* ---------- notifikasi dalam aplikasi (daripada log job) ---------- */
 const NOTIF_RX=[[/^Job dihantar oleh pemandu/,"🆕","Job baharu dari pemandu"],[/^Job diterima oleh/,"✅","Job diterima"],[/ditandatangani/,"✍️","DO ditandatangani"],[/dipinda|barang ditambah/i,"📝","DO dipinda"]];
 const nKey=()=>"aqs-nseen:"+(S.org||"")+":"+(S.uid||"");
