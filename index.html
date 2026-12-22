@@ -386,6 +386,8 @@ html,body{margin:0}
 .thbtn{display:inline-flex;align-items:center;gap:2px}@media(max-width:700px){.thbtn .thl{display:none}}
 .langbtn{display:inline-flex;gap:3px;align-items:center}.langbtn b{font-weight:500;opacity:.55}.langbtn b.on{opacity:1;font-weight:700}.langbtn span{opacity:.4}
 .who button{margin-left:8px;background:transparent;border:1px solid rgba(255,255,255,.3);color:inherit;border-radius:5px;padding:2px 8px;cursor:pointer;font-size:12px}
+.who .nbell{position:relative}.who .nbell .nb{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center}.who .nbell .nb:empty{display:none}
+.nlist{margin:0 -4px;max-height:62vh;overflow:auto}.nitem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line,#ddd);padding:10px 6px;cursor:pointer;color:inherit;font:inherit}.nitem:hover{background:rgba(127,127,127,.08)}.nitem .ni{font-size:18px;line-height:1.2}.nitem b{display:block;font-size:14px}.nitem small{display:block;color:var(--muted);font-size:12.5px}.nitem.new{background:rgba(59,130,166,.1)}.nitem.new b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b82a6;margin-left:6px;vertical-align:middle}
 .login{max-width:380px;margin:40px auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px}
 .login h1{font-family:var(--f-display);font-size:28px;margin:0 0 4px}
 .login p{color:var(--muted);margin:0 0 16px}
@@ -532,6 +534,8 @@ EN_RX.unshift([/^Invois pelanggan job ini (.+) − Kos sub job ini (.+) =$/,"Thi
 EN_RX.push([/^Pautan DO Pemandu Sewa · (.+)$/,"Rented Driver DO Link · $1"]);
 Object.assign(EN,{"Penyata Invois Belum Dibayar (Pelanggan)":"Customer Statement – Unpaid Invoices","Pelanggan":"Customer","Sehingga tarikh":"As at date","Jana Penyata / Simpan PDF":"Generate Statement / Save PDF","Tiada invois belum dibayar.":"No unpaid invoices.","(Tiada pelanggan)":"(No customer)","Penyata \"Payment Outstanding\" untuk dihantar kepada pelanggan: senarai invois yang belum dibayar mengikut pelanggan, dengan logo syarikat.":"\"Payment Outstanding\" statement to send to customers: unpaid invoices grouped by customer, with the company logo."});
 EN_RX.push([/^Semua pelanggan \((\d+)\)$/,"All customers ($1)"],[/^invois · Baki RM (.+)$/,"invoices · Balance RM $1"]);
+Object.assign(EN,{"Notifikasi":"Notifications","Tutup":"Close","Tiada notifikasi dalam 30 hari lepas.":"No notifications in the last 30 days.","Menunggu kelulusan":"Awaiting approval","baru sahaja":"just now"});
+EN_RX.push([/^(\d+) min lalu$/,"$1 min ago"],[/^(\d+) jam lalu$/,"$1 h ago"],[/^Job baharu dari pemandu: (.+)$/,"New job from driver: $1"],[/^Job diterima: (.+)$/,"Job accepted: $1"],[/^DO ditandatangani: (.+)$/,"DO signed: $1"],[/^DO dipinda: (.+)$/,"DO amended: $1"],[/^Resit tuntutan: (.*)$/,"Claim receipt: $1"]);
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -674,6 +678,7 @@ function render(){
   document.querySelectorAll("#main table").forEach(t=>{const th=[...t.querySelectorAll(":scope>thead th")].map(x=>x.textContent.trim());if(!th.length)return;t.classList.add("stack");t.querySelectorAll(":scope>tbody>tr").forEach(tr=>{[...tr.children].forEach((td,i)=>{if(!td.hasAttribute("data-label"))td.setAttribute("data-label",td.colSpan>1?"":(th[i]||""))})})});
   document.querySelectorAll(".lines textarea").forEach(growTA);
   const cur=navList().find(x=>x[0]===route.view);const mc=document.getElementById("menu-cur");if(mc){mc.textContent=cur?navLabel(cur[0],cur[1]):"Menu";mc.setAttribute("data-notr","")}
+  try{updBell()}catch(e){}
   const ab=document.getElementById("appbar");if(ab){ab.classList.remove("open");const mb=document.getElementById("menu-btn");if(mb)mb.setAttribute("aria-expanded","false")}
 }
 addEventListener("resize",()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>document.querySelectorAll(".lines textarea").forEach(growTA),120)});
@@ -2669,6 +2674,25 @@ function modal(title,body,okLabel,onOk,danger){
 }
 function closeModal(){$("#overlay").innerHTML=""}
 
+/* ---------- notifikasi dalam aplikasi (daripada log job) ---------- */
+const NOTIF_RX=[[/^Job dihantar oleh pemandu/,"🆕","Job baharu dari pemandu"],[/^Job diterima oleh/,"✅","Job diterima"],[/ditandatangani/,"✍️","DO ditandatangani"],[/dipinda|barang ditambah/i,"📝","DO dipinda"]];
+const nKey=()=>"aqs-nseen:"+(S.org||"")+":"+(S.uid||"");
+const nSeen=()=>{try{return+localStorage.getItem(nKey())||0}catch(e){return 0}};
+function notifList(){const since=Date.now()-30*864e5,L=[];
+  (S.jobs||[]).forEach(j=>(j.log||[]).forEach(e=>{if(!e||!e.msg||!e.t||(e.uid&&e.uid===S.uid))return;const r=NOTIF_RX.find(x=>x[0].test(e.msg));if(!r)return;const t=Date.parse(e.t);if(!(t>since))return;
+    L.push({t,ic:r[1],title:r[2]+(j.no?": "+j.no:""),msg:e.msg,sub:[jobCust(j),(jobLorries(j)||[]).join(", ")].filter(x=>x&&x!=="—").join(" · "),v:"kerja",id:j.id})}));
+  if(S.cost&&S.cost.rows)pendingClaims().forEach(c=>{const t=Date.parse(c.createdAt||c.at||c.date);if(t>since)L.push({t,ic:"🧾",title:"Resit tuntutan: "+(c.byName||""),msg:costCat(c.cat)+" · RM "+rmFmt.format(n(c.amount)),sub:"Menunggu kelulusan",v:"kos",id:""})});
+  return L.sort((a,b)=>b.t-a.t).slice(0,60)}
+function nAgo(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return"baru sahaja";if(m<60)return m+" min lalu";const h=Math.round(m/60);if(h<24)return h+" jam lalu";const d=new Date(t);return dmy(d.toISOString().slice(0,10))+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function updBell(){const b=document.getElementById("nbadge");if(!b)return;const L=notifList(),seen=nSeen(),u=L.filter(x=>x.t>seen);
+  b.textContent=u.length?(u.length>99?"99+":String(u.length)):"";
+  if(!isLoaded())return;const top=u[0]?u[0].t:0;if(S._nTop!==undefined&&top>S._nTop&&u[0])toast("🔔 "+u[0].title);S._nTop=Math.max(S._nTop||0,top)}
+ACT.notif=()=>{const L=notifList(),seen=nSeen();
+  const body=L.length?`<div class="nlist">${L.map(x=>`<button class="nitem${x.t>seen?" new":""}" data-act="notifgo" data-v="${x.v}" data-id="${esc(x.id)}"><span class="ni" aria-hidden="true">${x.ic}</span><span><b>${esc(x.title)}</b><small>${esc(x.msg)}</small>${x.sub?`<small>${esc(x.sub)}</small>`:""}<small>${esc(nAgo(x.t))}</small></span></button>`).join("")}</div>`:`<p style="color:var(--muted)">Tiada notifikasi dalam 30 hari lepas.</p>`;
+  $("#overlay").innerHTML=`<div class="scrim" data-scrim><div class="modal" role="dialog" aria-modal="true" aria-label="Notifikasi"><header>Notifikasi</header><div class="body">${body}</div><footer><button class="btn" id="m-cancel">Tutup</button></footer></div></div>`;
+  $("#m-cancel").onclick=closeModal;$("[data-scrim]").onclick=e=>{if(e.target.hasAttribute("data-scrim"))closeModal()};
+  try{localStorage.setItem(nKey(),String(Date.now()))}catch(e){}updBell()};
+ACT.notifgo=d=>{closeModal();if(guardDirty())return;go(d.v,d.id||null)};
 /* ---------- downloads ---------- */
 async function getDL(){return{save:async({filename,data})=>{const type=filename.endsWith(".csv")?"text/csv;charset=utf-8":"text/html;charset=utf-8";const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return{status:"saved"}}}}
 ACT.printinv=()=>printHTML(invoiceHTML(form.data));
@@ -3043,6 +3067,7 @@ async function start(session){try{markBoot()}catch(e){}
   loadOrgLogo();
   if(S.orgName)applyBrand();
   if(S.orgs&&S.orgs.length+(imOk()?1:0)>1)$("#who").insertAdjacentHTML("afterbegin",`<button data-act="switchorg" title="Tukar Syarikat" aria-label="Tukar Syarikat"><span aria-hidden="true">⇄</span><span class="lbl"> Tukar Syarikat</span></button>`);
+  if(!S.isDriver)$("#who").insertAdjacentHTML("afterbegin",`<button class="nbell" data-act="notif" title="Notifikasi" aria-label="Notifikasi"><span aria-hidden="true">🔔</span><span class="nb" id="nbadge"></span></button>`);
   if(S.isDriver){S.driverId=readDriverId();route.view="tugasan";route.id=null;S.loaded.add("invoices");$("#who").innerHTML=langBtn()+`<span class="em">${esc((S.me&&S.me.name)||S.userName)}</span><button data-act="logout">Log Keluar</button>`}
   render();
   const timer=setTimeout(()=>{if(!isLoaded()){S.offline=true;COLS.forEach(c=>S.loaded.add(c));render()}},10000);
