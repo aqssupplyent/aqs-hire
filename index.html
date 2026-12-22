@@ -2678,7 +2678,8 @@ function closeModal(){$("#overlay").innerHTML=""}
 
 /* ---------- kalendar iPhone / Google (langganan ICS melalui fungsi "calendar") ---------- */
 S.cal={tok:null,busy:false,loaded:false};
-const calHttps=()=>S.cal.tok?String(CFG.SUPABASE_URL).replace(/\/$/,"")+"/functions/v1/calendar?t="+S.cal.tok:"";
+const CAL_FN="quick-processor"; /* nama fungsi kalendar di Supabase AQS */
+const calHttps=()=>S.cal.tok?String(CFG.SUPABASE_URL).replace(/\/$/,"")+"/functions/v1/"+CAL_FN+"?t="+S.cal.tok:"";
 async function calLoad(){if(S.cal.loaded||S.cal.busy||!S.sb||!S.org)return;S.cal.busy=true;try{const r=await S.sb.from("config").select("data").eq("org",S.org).eq("id","calendar").maybeSingle();S.cal.tok=r&&r.data&&r.data.data&&r.data.data.token||null}catch(e){}S.cal.busy=false;S.cal.loaded=true;if(route.view==="syarikat")render()}
 function calCard(){if(!(S.me&&S.me.role==="admin")&&S.isStaff)return"";if(!S.cal.loaded)setTimeout(calLoad,0);const u=calHttps();
   return `<div class="sheet" style="margin-top:16px"><h2 class="sec">Kalendar Job (iPhone / Google Calendar)</h2>

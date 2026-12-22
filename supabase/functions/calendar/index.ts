@@ -1,6 +1,6 @@
 // AQS Hire: kalendar job (langganan iPhone / Google Calendar, format ICS)
-// Supabase → Edge Functions → nama fungsi: calendar  (Verify JWT: OFF)
-// Pautan: https://<projek>.supabase.co/functions/v1/calendar?t=<token>
+// Supabase → Edge Functions → nama fungsi: quick-processor di projek AQS (Verify JWT: OFF)
+// Pautan: https://<projek>.supabase.co/functions/v1/quick-processor?t=<token>
 // Token disimpan dalam jadual config (id = "calendar") untuk setiap syarikat, dijana dari Tetapan.
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
