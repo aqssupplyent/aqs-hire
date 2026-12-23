@@ -537,6 +537,7 @@ EN_RX.push([/^Semua pelanggan \((\d+)\)$/,"All customers ($1)"],[/^invois · Bak
 Object.assign(EN,{"Notifikasi":"Notifications","Tutup":"Close","Tiada notifikasi dalam 30 hari lepas.":"No notifications in the last 30 days.","Menunggu kelulusan":"Awaiting approval","baru sahaja":"just now"});
 EN_RX.push([/^(\d+) min lalu$/,"$1 min ago"],[/^(\d+) jam lalu$/,"$1 h ago"],[/^Job baharu dari pemandu: (.+)$/,"New job from driver: $1"],[/^Job diterima: (.+)$/,"Job accepted: $1"],[/^DO ditandatangani: (.+)$/,"DO signed: $1"],[/^DO dipinda: (.+)$/,"DO amended: $1"],[/^Resit tuntutan: (.*)$/,"Claim receipt: $1"]);
 Object.assign(EN,{"Kalendar Job (iPhone / Google Calendar)":"Job Calendar (iPhone / Google Calendar)","Job yang Disahkan, Sedang Berjalan dan Selesai akan muncul dalam aplikasi Calendar telefon anda dan dikemas kini sendiri (lebih kurang setiap jam). Pautan ini rahsia: sesiapa yang ada pautan boleh lihat jadual job.":"Confirmed, In Progress and Done jobs appear in your phone's Calendar app and update automatically (about hourly). This link is private: anyone with the link can see the job schedule.","📅 Langgan di iPhone / iPad":"📅 Subscribe on iPhone / iPad","Salin Pautan":"Copy Link","Tukar Pautan":"Change Link","Jana Pautan Kalendar":"Create Calendar Link","Memuatkan…":"Loading…","Pautan kalendar sedia":"Calendar link ready","Pautan disalin":"Link copied","Gagal menyimpan pautan.":"Could not save the link.","iPhone: tekan \"Langgan di iPhone / iPad\" → Subscribe → Done. Google Calendar (komputer): Other calendars → + → From URL → tampal pautan. \"Tukar Pautan\" membatalkan pautan lama.":"iPhone: tap \"Subscribe on iPhone / iPad\" → Subscribe → Done. Google Calendar (computer): Other calendars → + → From URL → paste the link. \"Change Link\" cancels the old link."});
+Object.assign(EN,{"Simpan / Kongsi PDF":"Save / Share PDF","Cetak":"Print","PDF Sedia":"PDF Ready","Kongsi / Simpan PDF":"Share / Save PDF","PDF tidak dapat disediakan. Cuba lagi, atau guna butang Cetak.":"The PDF could not be prepared. Try again, or use the Print button."});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -2083,7 +2084,7 @@ function stmtCard(){const M=S.stm,asAt=M.asAt||todayISO(),open=stmOpen(asAt);
    <div class="fld"><label for="s-asat">Sehingga tarikh</label><input id="s-asat" type="date" data-stm="asAt" value="${esc(asAt)}"></div></div>
    <p style="margin:0 0 12px"><b>${open.filter(v=>!M.cust||stmCid(v)===M.cust).length}</b> invois · Baki <b>RM ${rmFmt.format(tot)}</b></p>
    <button class="btn pri" data-act="stmmake" ${open.length?"":"disabled"}>Jana Penyata / Simpan PDF</button></div>`}
-ACT.stmmake=()=>{const html=buildStmt(S.stm.cust,S.stm.asAt||todayISO());if(html)printHTML(html);else toast("Tiada invois belum dibayar.")};
+ACT.stmmake=()=>{const asAt=S.stm.asAt||todayISO(),html=buildStmt(S.stm.cust,asAt);if(html&&((typeof isStandalone==="function"&&isStandalone())||window.innerWidth<820)){docView(html,{w:1140,pdf:{landscape:true,name:"Payment-Outstanding-"+(S.stm.cust?stmCName(S.stm.cust).replace(/[^A-Za-z0-9]+/g,"-")+"-":"")+asAt+".pdf"}});return}if(html)printHTML(html);else toast("Tiada invois belum dibayar.")};
 function buildStmt(cust,asAt){
   const nm=id=>id==="_"?"(No customer)":custName(id),C=S.company,logo=C.logo||defLogo(),f=x=>rmFmt.format(n(x));
   const open=stmOpen(asAt).filter(v=>!cust||stmCid(v)===cust);if(!open.length)return"";
@@ -2112,7 +2113,7 @@ td.c{text-align:center}td.r{text-align:right;white-space:nowrap}td.b,.b{font-wei
 .gt{display:flex;justify-content:flex-end;margin-top:14px}.gt div{border:2px solid #1d1d1f;padding:6px 14px;font-size:14px;font-weight:700}
 .ft{margin-top:14px;color:#444;font-size:10.5px}
 @media print{body{background:#fff}.page{margin:0;width:auto;min-height:0;padding:0}}
-@media screen and (max-width:1100px){.page{zoom:.5}}`;
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}`;
   return `<!doctype html><html lang="en" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment Outstanding ${esc(mon)}</title><style>${css}</style></head><body><div class="page">
 <div class="hd">${logo?`<img src="${esc(logo)}" alt="">`:""}<div class="co"><b>${esc(C.name||orgLabel())}${C.regNo?" ("+esc(C.regNo)+")":""}</b><span>${esc(C.address||"").replace(/\n/g,"<br>")}</span><span>${C.phone?"Tel : "+esc(C.phone):""}${C.phone&&C.email?" | ":""}${C.email?"Email : "+esc(C.email):""}</span></div></div>
 <h1>PAYMENT OUTSTANDING ${esc(mon.toUpperCase())}</h1><p class="sub">Statement as at ${dmy(asAt)}${cust?" · "+esc(nm(cust)):""}</p>
@@ -2726,12 +2727,13 @@ ACT.notifgo=d=>{closeModal();if(guardDirty())return;go(d.v,d.id||null)};
 /* ---------- downloads ---------- */
 async function getDL(){return{save:async({filename,data})=>{const type=filename.endsWith(".csv")?"text/csv;charset=utf-8":"text/html;charset=utf-8";const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return{status:"saved"}}}}
 ACT.printinv=()=>printHTML(invoiceHTML(form.data));
-function docView(html){
-  $("#overlay").innerHTML=`<div class="docview" role="dialog" aria-modal="true"><div class="dvbar"><button class="btn" data-act="dvclose">← Kembali</button><button class="btn pri" data-act="dvprint">Cetak / Simpan PDF</button></div><div class="dvscroll"><div class="dvbox"><iframe id="dvframe" title="Dokumen" scrolling="no"></iframe></div></div></div>`;
-  const f=$("#dvframe");const fitDV=()=>{try{const d=f.contentDocument,sc=$(".dvscroll"),box=$(".dvbox");if(!d||!sc)return;const W=830,k=Math.min(1,(sc.clientWidth-8)/W);
+function docView(html,opt){opt=opt||{};const W=opt.w||830;const tm=/<title>([^<]*)<\/title>/.exec(html);S._dv={html,opt,name:((opt.pdf&&opt.pdf.name)||((tm&&tm[1])||"dokumen").replace(/[\\/:*?"<>|]+/g,"-").trim()+".pdf")};
+  $("#overlay").innerHTML=`<div class="docview" role="dialog" aria-modal="true"><div class="dvbar"><button class="btn" data-act="dvclose">← Kembali</button><span style="display:flex;gap:8px"><button class="btn" data-act="dvprint">Cetak</button><button class="btn pri" data-act="dvpdf">Simpan / Kongsi PDF</button></span></div><div class="dvscroll"><div class="dvbox"><iframe id="dvframe" title="Dokumen" scrolling="no"></iframe></div></div></div>`;
+  const f=$("#dvframe");const fitDV=()=>{try{const d=f.contentDocument,sc=$(".dvscroll"),box=$(".dvbox");if(!d||!sc)return;const k=Math.min(1,(sc.clientWidth-8)/W);
     f.style.width=W+"px";const h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);f.style.height=h+"px";f.style.transform="scale("+k+")";box.style.width=Math.round(W*k)+"px";box.style.height=Math.ceil(h*k)+"px"}catch(e){}};
-  f.onload=()=>{try{const d=f.contentDocument;const st=d.createElement("style");st.textContent=".tb{display:none!important}html,body{overflow:hidden}";d.head.appendChild(st)}catch(e){}fitDV();setTimeout(fitDV,400);setTimeout(fitDV,1500)};
+  f.onload=()=>{try{const d=f.contentDocument;const st=d.createElement("style");st.textContent=".tb{display:none!important}html,body{overflow:hidden}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}";d.head.appendChild(st)}catch(e){}fitDV();setTimeout(fitDV,400);setTimeout(fitDV,1500)};
   addEventListener("resize",fitDV);f.srcdoc=html;try{history.pushState({dv:1},"")}catch(e){}}
+ACT.dvpdf=async(d,btn)=>{const V=S._dv;if(!V)return;await downloadPDF(V.html,V.name,btn,V.opt.pdf&&V.opt.pdf.landscape)};
 ACT.dvclose=()=>{if(history.state&&history.state.dv){history.back()}else closeModal()};
 addEventListener("popstate",()=>{if($(".docview"))closeModal()});
 ACT.dvprint=()=>{const f=$("#dvframe");try{const w=f.contentWindow;w.focus();w.aqsPrint?w.aqsPrint():w.print()}catch(e){toast("Tidak dapat mencetak di paparan ini.")}};
@@ -2918,21 +2920,40 @@ function invoiceHTML(v){const j=byId("jobs",v.jobId);const vf=Object.assign({},v
 }
 ACT.dlinv=async(d,btn)=>{const name=(form.data.no||"invois-draf").replace(/\//g,"-");await downloadPDF(invoiceHTML(form.data),name+".pdf",btn)};
 const H2P_URL="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-async function downloadPDF(html,filename,btn){const old=btn?btn.textContent:"";if(btn){btn.disabled=true;btn.textContent="Menyediakan PDF…"}
-  const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;left:-10000px;top:0;width:830px;height:1200px;border:0";
-  const src=html.replace("</head>",'<style>.tb{display:none!important}html,body{background:#fff!important;margin:0}.page{margin:0 auto!important;box-shadow:none!important;zoom:1!important}</style><script src="'+H2P_URL+'"><\/script></head>');
+async function downloadPDF(html,filename,btn,landscape){const old=btn?btn.textContent:"";if(btn){btn.disabled=true;btn.textContent="Menyediakan PDF…"}
+  const FW=landscape?1140:830;
+  const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;left:-10000px;top:0;width:"+FW+"px;height:1200px;border:0";
+  const src=html.replace("</head>",'<style>.tb{display:none!important}html,body{background:#fff!important;margin:0}html{-webkit-text-size-adjust:100%}.page{margin:0 auto!important;box-shadow:none!important;zoom:1!important}'+(landscape?'body{width:auto!important;padding:0!important}.page{width:auto!important;min-height:0!important;padding:0!important}':'')+'</style><script src="'+H2P_URL+'"><\/script></head>');
+  let blob=null;
   try{document.body.appendChild(f);await new Promise(r=>{f.onload=r;f.srcdoc=src});const w=f.contentWindow,doc=f.contentDocument;
     for(let i=0;i<60&&!w.html2pdf;i++)await new Promise(r=>setTimeout(r,100));if(!w.html2pdf)throw new Error("h2p");
     try{await doc.fonts.ready}catch(e){}await Promise.all([...doc.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
     [...doc.querySelectorAll(".page")].forEach(p=>{p.style.zoom="";p.style.margin="0 auto"});await new Promise(r=>setTimeout(r,250));
     const pages=[...doc.querySelectorAll(".page")];if(!pages.length)throw new Error("nopage");
+    if(landscape){
+      /* pilihan dibina dalam iframe (html2pdf semak Array dari realm sendiri) */
+      const optJ=JSON.stringify({margin:[7,7,9,7],image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",windowWidth:FW,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"landscape"},pagebreak:{mode:["css","legacy"],avoid:["tr",".cu",".gt",".hd"]}});
+      blob=await w.html2pdf().set(w.JSON.parse(optJ)).from(pages[0]).outputPdf("blob");
+    }else{
     const canv=[];for(const el of pages){const r=el.getBoundingClientRect();
       canv.push(await w.html2pdf().set({html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",width:Math.ceil(r.width),height:Math.ceil(el.scrollHeight),windowWidth:830,scrollX:0,scrollY:0}}).from(el).toCanvas().get("canvas"))}
     const pdf=await w.html2pdf().set({jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}}).from(doc.createElement("div")).toPdf().get("pdf");
     canv.forEach((c,i)=>{if(i)pdf.addPage();const ratio=c.width/c.height;let W=210,H=210/ratio;if(H>297){H=297;W=297*ratio}pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",(210-W)/2,0,W,H)});
-    pdf.save(filename);toast("PDF dimuat turun")}
-  catch(e){console.error(e);toast("PDF tidak dapat disediakan. Guna butang Cetak / PDF, kemudian pilih Simpan sebagai PDF.")}
-  finally{setTimeout(()=>f.remove(),1500);if(btn){btn.disabled=false;btn.textContent=old}}}
+    blob=pdf.output("blob")}}
+  catch(e){console.error(e);toast("PDF tidak dapat disediakan. Cuba lagi, atau guna butang Cetak.")}
+  finally{setTimeout(()=>f.remove(),1500);if(btn){btn.disabled=false;btn.textContent=old}}
+  if(blob)await savePDF(blob,filename)}
+/* simpan PDF: telefon → menu Kongsi (Save to Files, WhatsApp, Print); komputer → muat turun */
+async function savePDF(blob,filename){let file=null;try{file=new File([blob],filename,{type:"application/pdf"})}catch(e){}
+  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const canShare=file&&mobile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]});
+  if(canShare){try{await navigator.share({files:[file],title:filename});return}catch(e){if(e&&e.name==="AbortError")return;
+      const box=document.createElement("div");box.className="scrim";box.style.zIndex="80";
+      box.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><header>PDF Sedia</header><div class="body"><p>Fail <b>${esc(filename)}</b> sudah siap. Tekan butang di bawah untuk simpan ke Files, hantar melalui WhatsApp atau cetak.</p></div><footer><button class="btn" data-x>Batal</button><button class="btn pri" data-go>Kongsi / Simpan PDF</button></footer></div>`;
+      document.body.appendChild(box);box.querySelector("[data-x]").onclick=()=>box.remove();
+      box.querySelector("[data-go]").onclick=async()=>{box.remove();try{await navigator.share({files:[file],title:filename})}catch(x){if(!x||x.name!=="AbortError")pdfLink(blob,filename)}};return}}
+  pdfLink(blob,filename)}
+function pdfLink(blob,filename){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=filename;a.rel="noopener";document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},60000);toast("PDF dimuat turun")}
 ACT.csv=async()=>{
   const dl=await getDL();if(!dl){toast("Muat turun tidak tersedia di paparan ini.");return}
   const q=s=>`"${String(s==null?"":s).replace(/"/g,'""')}"`;
