@@ -117,7 +117,7 @@ td input.cn{width:90px;border-color:var(--gold)}
 <script>
 const sb=supabase.createClient(CFG.url,CFG.key);
 /* ===== dwibahasa: BM (asal) / English ===== */
-let LANG='ms';try{LANG=localStorage.getItem('lang')==='en'?'en':'ms'}catch(e){}
+let LANG='en';try{LANG=localStorage.getItem('lang')==='ms'?'ms':'en'}catch(e){}
 const EN={
 'Dashboard':'Dashboard','Stok':'Stock','Invois':'Invoices','Pembelian':'Purchases','Akaun':'Accounts','HR':'HR','Payroll':'Payroll',
 'Log keluar':'Log out','Log masuk':'Log in','Log masuk untuk teruskan':'Log in to continue','Emel':'Email','Kata laluan':'Password','Sedang log masuk...':'Logging in...',
