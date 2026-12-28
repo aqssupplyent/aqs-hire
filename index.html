@@ -854,7 +854,7 @@ function jobForm(){
   }
   const cp=crumb([["Rekod Kerja","kerja"],[esc(d.no)]])+`<div class="acts">${acts}</div><div class="right">${st==="cancelled"?pill(JOB_ST.cancelled):steps(JOB_FLOW,JOB_ST,st)}</div>`;
   const main=`<div class="sheet">
-    <div class="sheet-head"><div class="doc-no"><small>Rekod Kerja Sewaan${d.example?" · contoh":""}</small><span class="mono" style="font-family:var(--f-display)">${esc(d.no)}</span>${d.source==="driver"?`<small class="srcdrv" style="margin-top:2px">Dihantar oleh pemandu: ${esc(d.requestedByName||"—")}</small>`:""}</div>
+    <div class="sheet-head"><div class="doc-no"><small>Rekod Kerja Sewaan${d.example?" · contoh":""}</small><span class="mono" style="font-family:var(--f-display)">${esc(d.no)}</span>${d.reqNo?`<small style="margin-top:2px">Job Request: ${esc(d.reqNo)}</small>`:""}${d.source==="driver"?`<small class="srcdrv" style="margin-top:2px">Dihantar oleh pemandu: ${esc(d.requestedByName||"—")}</small>`:""}</div>
     <div class="smart"><button data-act="jobinvs"><b>${invs.length}</b><span>Invois</span></button><button data-act="jobinvs"><b>${RM(invs.filter(i=>i.status==="posted").reduce((a,i)=>a+invCalc(i).total,0))}</b><span>Telah diinvois</span></button></div></div>
     <div class="fields fields2"><div class="fcol"><div class="fcolh">Pelanggan</div>
       <div class="fld"><label for="f-cust">Pelanggan</label><div>${custSelect(F,ed)}${!d.customerId&&d.customerName&&d.source==="driver"?`<div class="typedcust">Ditaip oleh pemandu</div>`:""}</div></div>
@@ -1644,7 +1644,7 @@ function jrToJob0(P){
   const note=[P.load?"Load : "+P.load:"",P.time?"Time : "+P.time:"",P.supervisor?"Pic : "+P.supervisor:""].filter(Boolean).join("\n");
   if(note)lines.push({type:"note",auto:true,desc:note});
   const drv=P.driver?drivers().find(x=>x.name&&P.driver.toLowerCase().includes(String(x.name).toLowerCase().split(" ")[0])):null;
-  return{cust,asset,job:{load:P.load,branch:P.branch,driverId:drv?drv.id:"",no:P.no||jobNo(P.dateISO),customerId:cust?cust.id:"",customerName:cust?"":String(P.company||"").trim().toUpperCase(),site:P.project,po:"",time:P.time,pickup:P.pickup,dropoff:P.dropoff,vehicle:P.vehicle,operator:P.driver,supervisor:P.supervisor,startDate:P.dateISO||todayISO(),endDate:"",status:P.status==="cancelled"?"draft":P.status,lines,notes:"",source:"job-request",log:[logEntry("Dicipta daripada Job Request"+(P.no?" "+P.no:""))],createdAt:new Date().toISOString()}};
+  return{cust,asset,job:{load:P.load,branch:P.branch,driverId:drv?drv.id:"",no:jobNo(P.dateISO),reqNo:String(P.no||"").trim(),customerId:cust?cust.id:"",customerName:cust?"":String(P.company||"").trim().toUpperCase(),site:P.project,po:"",time:P.time,pickup:P.pickup,dropoff:P.dropoff,vehicle:P.vehicle,operator:P.driver,supervisor:P.supervisor,startDate:P.dateISO||todayISO(),endDate:"",status:P.status==="cancelled"?"draft":P.status,lines,notes:"",source:"job-request",log:[logEntry("Dicipta daripada Job Request"+(P.no?" "+P.no:""))],createdAt:new Date().toISOString()}};
 }
 ACT.jrpaste=()=>{
   if(guardDirty())return;if(!S.canWrite){toast("Anda hanya boleh melihat.");return}
@@ -1653,7 +1653,7 @@ ACT.jrpaste=()=>{
    <div id="jr-prev" style="margin-top:10px;font-size:13px"></div>`,"Cipta Rekod Kerja",async()=>{
     const P=parseJR($("#jr-text").value);
     if(!P.item&&!P.company&&!P.no){toast("Mesej tidak dapat dibaca. Pastikan ada baris seperti 'Company : ...'.");return false}
-    const dup=P.no&&S.jobs.find(j=>j.no===P.no);if(dup){toast(P.no+" sudah ada dalam sistem.");closeModal();go("kerja",dup.id);return false}
+    const dup=P.no&&S.jobs.find(j=>j.no===P.no||j.reqNo===P.no);if(dup){toast(P.no+" sudah ada dalam sistem.");closeModal();go("kerja",dup.id);return false}
     const R=jrToJob(P);
     try{
       if(!R.cust&&P.company){const cid=newId("customers");await save("customers",cid,{name:P.company,regNo:"",contact:"",phone:"",email:"",address:"",log:[]});R.job.customerId=cid}
@@ -1663,7 +1663,7 @@ ACT.jrpaste=()=>{
   });
   const ta=$("#jr-text");const prev=()=>{const P=parseJR(ta.value);if(!ta.value.trim()){$("#jr-prev").innerHTML="";return}const R=jrToJob(P);
     const row=(k,v,warn)=>`<tr><td style="color:var(--muted);padding:2px 10px 2px 0;white-space:nowrap">${k}</td><td style="padding:2px 0;white-space:normal${warn?";color:var(--amber)":""}">${v}</td></tr>`;
-    $("#jr-prev").innerHTML=`<table style="width:100%">${row("No. Job",esc(P.no||"(auto) "+R.job.no))}${row("Status",esc(JOB_ST[R.job.status][0]))}${row("Tarikh",esc(dmy(R.job.startDate))+(P.time?" · "+esc(P.time):""))}
+    $("#jr-prev").innerHTML=`<table style="width:100%">${row("No. Job",esc(R.job.no)+(P.no?" <small>(Job Request: "+esc(P.no)+")</small>":""))}${row("Status",esc(JOB_ST[R.job.status][0]))}${row("Tarikh",esc(dmy(R.job.startDate))+(P.time?" · "+esc(P.time):""))}
      ${row("Pelanggan",R.cust?esc(R.cust.name):P.company?esc(P.company)+" (pelanggan baharu)":"— tiada —",!R.cust)}${row("Projek",esc(P.project||"—"))}${row("Pickup",esc(P.pickup||"—"))}${row("Dropoff",esc(P.dropoff||"—"))}
      ${row("Kenderaan",esc(P.vehicle||"—"))}${row("Pemandu",esc(P.driver||"—"))}${row("SV Tapak",esc(P.supervisor||"—"))}${P.load?row("Load",esc(P.load)):""}${P.branch?row("Cawangan",esc(P.branch)):""}
      ${row("Item",esc((P.qty||1)+" × "+(P.item||"—"))+(R.asset?" → "+esc(R.asset.name):" (tiada aset sepadan)"),false)}</table>`};
