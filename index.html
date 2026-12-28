@@ -823,7 +823,7 @@ function jobForm(){
   if(!F)return{cp:crumb([["Rekod Kerja","kerja"],["Tidak dijumpai"]]),main:emptyBox("Rekod Tidak Dijumpai","Rekod ini mungkin telah dipadam.")};
   const d=F.data,st=d.status;const ed=S.canWrite&&st!=="done"&&st!=="cancelled";
   if(ed&&!F.synced){F.synced=true;if(syncNote(d))F.dirty=true}
-  if(ed&&ensureVLine(d))syncVJob(d);
+  if(ed){ensureVLine(d);const vp0=d.vendorPlate||"";syncVJob(d);if(d.fleet==="vendor"&&(d.vendorPlate||"")!==vp0&&F.id&&byId("jobs",F.id)&&!F.dirty){const u={vendorName:d.vendorName,vendorPlate:d.vendorPlate,vendorDriver:d.vendorDriver,vendorPhone:d.vendorPhone,vehicle:d.vehicle,operator:d.operator};try{S.db.collection("jobs").doc(F.id).update(u).catch(()=>{})}catch(e){}}}
   const invs=S.invoices.filter(i=>i.jobId===F.id);
   let acts=saveBtns(F);
   if(!F.dirty&&S.canWrite){
@@ -2299,7 +2299,7 @@ ACT.dropdel=d=>{if(!form)return;const P=dropParts(form);P.splice(+d.k,1);form._d
 const DRV_PREFIX="JD";
 const isVLine=l=>l&&l.assetId==="VENDOR";
 /* job Lori Vendor: butiran vendor diisi pada baris LORI SEWA / VENDOR; medan vendor job disalin dari baris pertama */
-function syncVJob(d){if(!d||d.fleet!=="vendor")return;const l=(d.lines||[]).find(isVLine);if(!l)return;
+function syncVJob(d){if(!d||d.fleet!=="vendor")return;const l=(d.lines||[]).find(x=>isVLine(x)&&normPlate(x.vPlate))||(d.lines||[]).find(isVLine);if(!l)return;
   d.vendorName=String(l.vName||"").toUpperCase();d.vendorPlate=normPlate(l.vPlate);d.vendorDriver=String(l.vDriver||"").toUpperCase();d.vendorPhone=String(l.vPhone||"");
   d.vehicle=[d.vendorName,d.vendorPlate].filter(Boolean).join(" / ");d.operator=(d.vendorDriver+(d.vendorPhone?" ("+d.vendorPhone+")":"")).trim()}
 function ensureVLine(d){if(!d||d.fleet!=="vendor"||(d.lines||[]).some(isVLine))return false;const l=(d.lines||[]).find(x=>x&&x.type!=="note");if(!l)return false;
@@ -2374,7 +2374,7 @@ const slotFor=(j,drv)=>drv&&extraDrv(j).includes(drv)?drv:"";
 const isVSlot=k=>/^V:/.test(String(k||""));
 const vLineOf=(j,k)=>((j&&j.lines)||[]).find(l=>l&&l.assetId==="VENDOR"&&"V:"+normPlate(l.vPlate)===k)||{};
 /* job Lori Vendor: lori sewa pertama guna DO utama; lori sewa kedua dan seterusnya dapat DO sendiri (slot V:) */
-const vSlots=j=>{if(!j)return[];const L=(j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate));const first=j.fleet==="vendor"?normPlate((L[0]||{}).vPlate||j.vendorPlate):"";return[...new Set(L.map(l=>normPlate(l.vPlate)).filter(p=>p!==first).map(p=>"V:"+p))]};
+const vSlots=j=>{if(!j)return[];const L=(j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate));const A=x=>String(x||"").replace(/[^A-Z0-9]/gi,"").toUpperCase(),first=j.fleet==="vendor"?A((L[0]||{}).vPlate||j.vendorPlate):"",seen=new Set([first]),out=[];L.forEach(l=>{const k=A(l.vPlate);if(!seen.has(k)){seen.add(k);out.push("V:"+normPlate(l.vPlate))}});return out};
 const doSlots=j=>[""].concat(extraDrv(j),vSlots(j));
 const doNum=D=>+String((D&&D.no)||"").replace(/\D/g,"")||0;
 function allDOs(j){if(!j)return[];const L=[];if(isSigned(j.do))L.push({k:"",D:j.do});const X=j.doX||{};Object.keys(X).forEach(k=>{if(isSigned(X[k]))L.push({k,D:X[k]})});return L.sort((a,b)=>(doNum(a.D)||1e12)-(doNum(b.D)||1e12))}
