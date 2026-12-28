@@ -539,6 +539,7 @@ EN_RX.push([/^(\d+) min lalu$/,"$1 min ago"],[/^(\d+) jam lalu$/,"$1 h ago"],[/^
 Object.assign(EN,{"Kalendar Job (iPhone / Google Calendar)":"Job Calendar (iPhone / Google Calendar)","Job yang Disahkan, Sedang Berjalan dan Selesai akan muncul dalam aplikasi Calendar telefon anda dan dikemas kini sendiri (lebih kurang setiap jam). Pautan ini rahsia: sesiapa yang ada pautan boleh lihat jadual job.":"Confirmed, In Progress and Done jobs appear in your phone's Calendar app and update automatically (about hourly). This link is private: anyone with the link can see the job schedule.","📅 Langgan di iPhone / iPad":"📅 Subscribe on iPhone / iPad","Salin Pautan":"Copy Link","Tukar Pautan":"Change Link","Jana Pautan Kalendar":"Create Calendar Link","Memuatkan…":"Loading…","Pautan kalendar sedia":"Calendar link ready","Pautan disalin":"Link copied","Gagal menyimpan pautan.":"Could not save the link.","iPhone: tekan \"Langgan di iPhone / iPad\" → Subscribe → Done. Google Calendar (komputer): Other calendars → + → From URL → tampal pautan. \"Tukar Pautan\" membatalkan pautan lama.":"iPhone: tap \"Subscribe on iPhone / iPad\" → Subscribe → Done. Google Calendar (computer): Other calendars → + → From URL → paste the link. \"Change Link\" cancels the old link."});
 Object.assign(EN,{"Simpan / Kongsi PDF":"Save / Share PDF","Cetak":"Print","PDF Sedia":"PDF Ready","Kongsi / Simpan PDF":"Share / Save PDF","PDF tidak dapat disediakan. Cuba lagi, atau guna butang Cetak.":"The PDF could not be prepared. Try again, or use the Print button."});
 Object.assign(EN,{"Pautan untuk lori sewa":"Link for rented lorry","(job":"(job","). Boleh diisi sekali; tamat bila DO dihantar atau selepas 7 hari.":"). Can be filled in once; expires when the DO is submitted or after 7 days."});
+EN_RX.push([/^Mulai Januari 2027: (\S+) \(bermula semula setiap bulan\)$/,"From January 2027: $1 (restarts every month)"]);
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -619,7 +620,10 @@ async function jobNoSrv(date){const loc=jobNo(date),pf=loc.slice(0,loc.lastIndex
   return nextNo(DRV_PREFIX,S.jobs,date)}
 const isAutoJobNo=no=>/^(AQS|AK12)\/\d\d-\d\d\/\d{4}$/.test(String(no||""));
 function nextNo(prefix,list,date){const y=(date||todayISO()).slice(0,4);const re=new RegExp("^"+prefix+"/"+y+"/(\\d+)$");let mx=0;list.forEach(x=>{const m=re.exec(x.no||"");if(m)mx=Math.max(mx,+m[1])});return prefix+"/"+y+"/"+String(mx+1).padStart(4,"0")}
-function nextInvNo(date){const yy=(date||todayISO()).slice(2,4);let mx=Math.max(0,n(S.company.invNext)-1);S.invoices.forEach(i=>{const m=/^INV-\d{2}(\d{5})$/.exec(i.no||"");if(m)mx=Math.max(mx,+m[1])});return "INV-"+yy+String(mx+1).padStart(5,"0")}
+/* mulai Januari 2027: INV-YYMM-0001 (bermula semula setiap bulan, ikut tarikh invois) */
+const INV_NEW_FROM="2027-01-01";
+function invNoAt(date,list){const d=validDate(date)?date:todayISO();if(d<INV_NEW_FROM)return null;const pf="INV-"+d.slice(2,4)+d.slice(5,7)+"-";let mx=0;(list||S.invoices).forEach(i=>{const no=String(i.no||"");if(no.startsWith(pf)){const k=+no.slice(pf.length);if(k)mx=Math.max(mx,k)}});return pf+String(mx+1).padStart(4,"0")}
+function nextInvNo(date){const nw=invNoAt(date);if(nw)return nw;const yy=(date||todayISO()).slice(2,4);let mx=Math.max(0,n(S.company.invNext)-1);S.invoices.forEach(i=>{const m=/^INV-\d{2}(\d{5})$/.exec(i.no||"");if(m)mx=Math.max(mx,+m[1])});return "INV-"+yy+String(mx+1).padStart(5,"0")}
 function jobItems(j){const ls=(j.lines||[]).filter(l=>l.type!=="note");if(!ls.length)return"—";const t=ls.map(l=>(n(l.qty)!==1?n(l.qty)+" × ":"")+String(l.desc||(byId("assets",l.assetId)||{}).name||"").split("\n")[0]).join(", ");return t.length>48?t.slice(0,46)+"…":t}
 const orgLabel=()=>S.company.name||S.orgName||"AQS Supply Enterprise";
 const isAqs=()=>!S.org||S.org==="aqs";
@@ -1084,7 +1088,7 @@ VIEWS.syarikat=()=>{
    ${fld("Bank","bank",F,ed,"text",'placeholder="Maybank Berhad"')}${fld("No. Akaun Bank","bankAcc",F,ed)}${fld("Nama Pemegang Akaun","bankHolder",F,ed,"text",'placeholder="AQS Supply Ent"')}
    <div class="fld"><label for="f-terms">Tempoh Bayaran (Hari)</label><input id="f-terms" type="number" min="0" data-f="terms" value="${esc(F.data.terms)}" ${ed?"":"disabled"}></div>
    <div class="fld"><label for="f-invNext">No. Invois Seterusnya</label><input id="f-invNext" type="number" min="1" data-f="invNext" value="${esc(F.data.invNext)}" placeholder="cth. 1264 → INV-2601264" ${ed?"":"disabled"}></div>
-   <div class="fld"><label>Contoh No. Invois</label><div class="ro mono">${esc(nextInvNo())}</div></div>
+   <div class="fld"><label>Contoh No. Invois</label><div class="ro mono">${esc(nextInvNo())}</div><small style="color:var(--muted)">Mulai Januari 2027: ${esc(invNoAt("2027-01-01")||"")} (bermula semula setiap bulan)</small></div>
    ${ta("address","Alamat",3,"No. 50, Jalan ...")}
    ${ta("footer","Nota Kaki Invois",2,"")}
    <div class="fld"><label for="f-invTemplate">Gaya Invois</label><select id="f-invTemplate" data-f="invTemplate" ${ed?"":"disabled"}>${[["","Automatik"],["classic","Klasik (seperti DO)"],["navy","Biru & Emas"]].map(([k,t])=>`<option value="${k}" ${String(F.data.invTemplate||"")===k?"selected":""}>${t}</option>`).join("")}</select></div>
@@ -2284,7 +2288,7 @@ async function moveJob(jobId,to){
     // invois baharu
     const invs=S.invoices.filter(i=>i.jobId===jobId);const newInvs=[];let mxI=Math.max(0,n(tCfg.invNext)-1);tInvs.forEach(i=>{const m=/^INV-\d{2}(\d{5})$/.exec(i.no||"");if(m)mxI=Math.max(mxI,+m[1])});
     invs.forEach(v=>{const nv=clone(v);const vid=nv.id;delete nv.id;nv.jobId=jid;nv.customerId=custId;nv.lines=(nv.lines||[]).map(mapLine);
-      if(nv.no){mxI++;const old=nv.no;nv.no="INV-"+String(nv.date||todayISO()).slice(2,4)+String(mxI).padStart(5,"0");nv.movedFrom={org:from,no:old};notes.push(old+" → "+nv.no)}
+      if(nv.no){const old=nv.no;const nw=invNoAt(nv.date,tInvs);if(nw)nv.no=nw;else{mxI++;nv.no="INV-"+String(nv.date||todayISO()).slice(2,4)+String(mxI).padStart(5,"0")}tInvs.push({no:nv.no});nv.movedFrom={org:from,no:old};notes.push(old+" → "+nv.no)}
       const swap=t=>String(t||"").replace(/(DO\s*:\s*)([^\n]+)/g,(m,a,b)=>a+b.replace(/[A-Z0-9-]+/gi,x=>doMap[x]||x));
       if(Object.keys(doMap).length){nv.ref=swap(nv.ref);(nv.lines||[]).forEach(l=>{if(l.type==="note")l.desc=swap(l.desc)})}
       nv.log=(nv.log||[]).concat(logEntry("Dipindah dari "+(S.orgName||from)+(nv.movedFrom?" (no. lama "+nv.movedFrom.no+")":"")));newInvs.push([tInvs.some(i=>i.id===vid)?(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+vid):vid,nv])});
