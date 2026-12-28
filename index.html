@@ -2437,7 +2437,8 @@ ACT.vendorlink=async d=>{
   if(form&&form.dirty){toast("Simpan rekod kerja dahulu.");return}
   const j=byId("jobs",d.id);if(!j||!S.sb)return;
   if(!j.vendorDriver){toast("Isi nama Pemandu Vendor dahulu, kemudian Simpan.");return}
-  const same=S.jobs.filter(x=>vendorOpen(x)&&x.id!==j.id&&normV(x.vendorName)&&normV(x.vendorName)===normV(j.vendorName));
+  /* job lama (tarikh sebelum hari ini) yang terlepas DO tidak disenaraikan */
+  const same=S.jobs.filter(x=>vendorOpen(x)&&x.id!==j.id&&normV(x.vendorName)&&normV(x.vendorName)===normV(j.vendorName)&&String(x.startDate||"")>=todayISO());
   if(!same.length){createVendorLink([j]);return}
   const all=[j].concat(same.sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||"")||(a.no||"").localeCompare(b.no||"")));
   const row=(x,i)=>`<label class="vjpick"><input type="checkbox" value="${esc(x.id)}" ${x.id===j.id||x.startDate===j.startDate?"checked":""} ${x.id===j.id?"disabled":""}><span><b>${esc(x.no||"—")}</b> · ${esc(dayDate(x.startDate))}${x.time?" "+esc(x.time):""}<br><small>Lori: <b>${esc(x.vendorPlate||"—")}</b> · <span>Pemandu:</span> <b>${esc(x.vendorDriver||"—")}</b></small></span></label>`;
