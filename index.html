@@ -2440,7 +2440,7 @@ ACT.vendorlink=async d=>{
   const same=S.jobs.filter(x=>vendorOpen(x)&&x.id!==j.id&&normV(x.vendorName)&&normV(x.vendorName)===normV(j.vendorName));
   if(!same.length){createVendorLink([j]);return}
   const all=[j].concat(same.sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||"")||(a.no||"").localeCompare(b.no||"")));
-  const row=(x,i)=>`<label class="vjpick"><input type="checkbox" value="${esc(x.id)}" ${x.id===j.id||x.startDate===j.startDate?"checked":""} ${x.id===j.id?"disabled":""}><span><b>${esc(x.no||"—")}</b> · ${esc(dayDate(x.startDate))}${x.time?" "+esc(x.time):""}<br><small>Lori: <b>${esc(x.vendorPlate||"—")}</b> · Pemandu: <b>${esc(x.vendorDriver||"—")}</b></small></span></label>`;
+  const row=(x,i)=>`<label class="vjpick"><input type="checkbox" value="${esc(x.id)}" ${x.id===j.id||x.startDate===j.startDate?"checked":""} ${x.id===j.id?"disabled":""}><span><b>${esc(x.no||"—")}</b> · ${esc(dayDate(x.startDate))}${x.time?" "+esc(x.time):""}<br><small>Lori: <b>${esc(x.vendorPlate||"—")}</b> · <span>Pemandu:</span> <b>${esc(x.vendorDriver||"—")}</b></small></span></label>`;
   modal("Pautan DO Vendor",`<p style="margin:0 0 8px">Vendor <b>${esc(j.vendorName||"")}</b> ada ${all.length} job yang belum ada DO. Tanda job yang hendak dimasukkan dalam satu pautan:</p><div class="vjlist">${all.map(row).join("")}</div>`,"Cipta Pautan",async()=>{
     const ids=[...document.querySelectorAll('.vjlist input:checked')].map(x=>x.value);
     const picked=all.filter(x=>ids.includes(x.id));
