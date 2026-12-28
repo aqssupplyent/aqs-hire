@@ -482,7 +482,7 @@ Object.assign(EN,{"Invois dari Sub / Vendor":"Invoices from Subcontractor / Vend
 Object.assign(EN,{"Resit Bayaran":"Payment Receipt","Lihat Resit":"View Receipt","+ Resit":"+ Receipt","Muat Naik Resit Bayaran":"Upload Payment Receipt","Resit (PDF / gambar)":"Receipt (PDF / photo)","Muat Naik":"Upload","Pilih fail resit.":"Choose the receipt file.","Resit disimpan":"Receipt saved"});
 Object.assign(EN,{"+ Tambah Load":"+ Add Load","Load / Muatan":"Load"});
 Object.assign(EN,{"Tukar Nama":"Change Name","No. Lori":"Lorry No.","Cari no., pelanggan, kerja, lori…":"Find number, customer, job, lorry…"});
-const EN_RX=[[/^(\d+) tamat$/,"$1 expired"],[/^(\d+) hampir tamat$/,"$1 expiring"],[/^(\d+)\/(\d+) lengkap$/,"$1/$2 complete"],[/^✓ DO (\S+) dihantar$/,"✓ DO $1 submitted"],[/^Terima kasih\. Masih ada (\d+) job lain dalam pautan ini untuk pemandu lain\.$/,"Thank you. There are $1 more job(s) in this link for other drivers."],[/^ada (\d+) job yang belum ada DO\. Tanda job yang hendak dimasukkan dalam satu pautan:$/,"has $1 jobs without a DO. Tick the jobs to include in one link:"],[/^(.*): isi No\. Lori Vendor dan Pemandu Vendor dahulu\.$/,"$1: fill in the Vendor Lorry No. and Vendor Driver first."],[/^(\d+) rekod$/,"$1 records"],[/^(\d+) invois$/,"$1 invoices"],[/^(\d+) invois terbuka$/,"$1 open invoices"],[/^(\d+) invois melepasi tarikh akhir$/,"$1 invoices past due"],
+const EN_RX=[[/^Pautan DO Vendor \((.+)\)$/,"Vendor DO Link ($1)"],[/^(\d+) tamat$/,"$1 expired"],[/^(\d+) hampir tamat$/,"$1 expiring"],[/^(\d+)\/(\d+) lengkap$/,"$1/$2 complete"],[/^✓ DO (\S+) dihantar$/,"✓ DO $1 submitted"],[/^Terima kasih\. Masih ada (\d+) job lain dalam pautan ini untuk pemandu lain\.$/,"Thank you. There are $1 more job(s) in this link for other drivers."],[/^ada (\d+) job yang belum ada DO\. Tanda job yang hendak dimasukkan dalam satu pautan:$/,"has $1 jobs without a DO. Tick the jobs to include in one link:"],[/^(.*): isi No\. Lori Vendor dan Pemandu Vendor dahulu\.$/,"$1: fill in the Vendor Lorry No. and Vendor Driver first."],[/^(\d+) rekod$/,"$1 records"],[/^(\d+) invois$/,"$1 invoices"],[/^(\d+) invois terbuka$/,"$1 open invoices"],[/^(\d+) invois melepasi tarikh akhir$/,"$1 invoices past due"],
 [/^(\d+) disahkan, menunggu mula$/,"$1 confirmed, waiting to start"],[/^bayaran diterima (.+)$/,"payments received in $1"],[/^Menunggu DO \((\d+)\)$/,"Awaiting DO ($1)"],
 [/^Barang (\d+)$/,"Item $1"],[/^Cetak DO (.+)$/,"Print DO $1"],[/^Lihat DO (.+)$/,"View DO $1"],[/^DO (\S+) (Dihantar|dihantar)$/,"DO $1 Submitted"],[/^DO (\S+) Telah Dihantar$/,"DO $1 Submitted"],
 [/^Kerja (\S+) ×$/,"Job $1 ×"],[/^Disewa · (.+)$/,"On hire · $1"],[/^(.+) \(pelanggan baharu\)$/,"$1 (new customer)"],[/^(.+) \(tiada aset sepadan\)$/,"$1 (no matching asset)"],[/^\(auto\) (.+)$/,"(auto) $1"],
@@ -838,8 +838,10 @@ function jobForm(){
     const slotBtn=(act,label,ks,cls)=>{if(!ks.length)return "";return ks.length===1?`<button class="btn ${cls||""}" data-act="${act}" data-id="${F.id}" data-s="${esc(ks[0])}">${label}</button>`:`<button class="btn ${cls||""}" data-act="slotpick" data-k="${act}" data-t="${esc(label)}" data-id="${F.id}" data-ss="${esc(JSON.stringify(ks))}">${label}</button>`};
     if(st==="confirmed"||st==="ongoing")acts+=slotBtn("dofill","Isi DO",doSlots(d).filter(k=>!isSigned(getDO(d,k))));
     acts+=slotBtn("picprep","Pautan PIC",doSlots(d).filter(k=>picOpen(d,k)));
-    if(st==="confirmed"||st==="ongoing")acts+=slotBtn("vslink","Pautan DO Vendor",vSlots(d).filter(k=>!isSigned(getDO(d,k))),"pri");
-    if(d.fleet==="vendor"&&(st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed"))acts+=`<button class="btn pri" data-act="vendorlink" data-id="${F.id}">Pautan DO Vendor</button>`;
+    const vsOpen=(st==="confirmed"||st==="ongoing")?vSlots(d).filter(k=>!isSigned(getDO(d,k))):[];
+    if(d.fleet==="vendor"&&(st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed"))acts+=`<button class="btn pri" data-act="vendorlink" data-id="${F.id}">Pautan DO Vendor${vSlots(d).length?" ("+esc(normPlate(d.vendorPlate))+")":""}</button>`;
+    if(d.fleet==="vendor")acts+=vsOpen.map(k=>`<button class="btn pri" data-act="vslink" data-id="${F.id}" data-s="${esc(k)}">Pautan DO Vendor (${esc(String(k).slice(2))})</button>`).join("");
+    else acts+=slotBtn("vslink","Pautan DO Vendor",vsOpen,"pri");
     allDOs(d).forEach(({k,D})=>{acts+=`<button class="btn" data-act="doprint" data-id="${F.id}" data-s="${esc(k)}">Cetak DO ${esc(D.no)}</button>${canEditDO()?`<button class="btn" data-act="doedit" data-id="${F.id}" data-s="${esc(k)}">Pinda DO ${multiDO(d)?esc(D.no):""}</button>`:""}`});
     if(st==="cancelled"||st==="done")acts+=`<button class="btn" data-act="jobst" data-k="draft">Tetap Semula ke Draf</button>`;
     if(moveTargets().length&&(!S.me||S.me.role==="admin"))acts+=`<button class="btn" data-act="jobmove">Pindah ke Syarikat Lain</button>`;
@@ -2371,7 +2373,8 @@ const slotFor=(j,drv)=>drv&&extraDrv(j).includes(drv)?drv:"";
 /* DO lori sewa dalam job lori sendiri: slot "V:<no. lori sewa>" */
 const isVSlot=k=>/^V:/.test(String(k||""));
 const vLineOf=(j,k)=>((j&&j.lines)||[]).find(l=>l&&l.assetId==="VENDOR"&&"V:"+normPlate(l.vPlate)===k)||{};
-const vSlots=j=>j&&j.fleet!=="vendor"?[...new Set((j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate)).map(l=>"V:"+normPlate(l.vPlate)))]:[];
+/* job Lori Vendor: lori sewa pertama guna DO utama; lori sewa kedua dan seterusnya dapat DO sendiri (slot V:) */
+const vSlots=j=>{if(!j)return[];const L=(j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate));const first=j.fleet==="vendor"?normPlate((L[0]||{}).vPlate||j.vendorPlate):"";return[...new Set(L.map(l=>normPlate(l.vPlate)).filter(p=>p!==first).map(p=>"V:"+p))]};
 const doSlots=j=>[""].concat(extraDrv(j),vSlots(j));
 const doNum=D=>+String((D&&D.no)||"").replace(/\D/g,"")||0;
 function allDOs(j){if(!j)return[];const L=[];if(isSigned(j.do))L.push({k:"",D:j.do});const X=j.doX||{};Object.keys(X).forEach(k=>{if(isSigned(X[k]))L.push({k,D:X[k]})});return L.sort((a,b)=>(doNum(a.D)||1e12)-(doNum(b.D)||1e12))}
@@ -2380,7 +2383,7 @@ const doAllDone=j=>doSlots(j).every(k=>isSigned(getDO(j,k)));
 const doNos=j=>allDOs(j).map(x=>x.D.no).join(", ");
 const firstDO=j=>(allDOs(j)[0]||{}).D;
 const slotDrv=(j,k)=>isVSlot(k)?"":(k||j.driverId||"");
-const slotLabel=(j,k)=>{if(isVSlot(k))return "LORI SEWA ("+String(k).slice(2)+")";const dv=drivers().find(x=>x.id===slotDrv(j,k));return dv?dv.name+(dv.plate?" ("+dv.plate+")":""):""};
+const slotLabel=(j,k)=>{if(isVSlot(k))return "LORI SEWA ("+String(k).slice(2)+")";if(!k&&j&&j.fleet==="vendor")return "LORI SEWA ("+(normPlate(j.vendorPlate)||"VENDOR")+")";const dv=drivers().find(x=>x.id===slotDrv(j,k));return dv?dv.name+(dv.plate?" ("+dv.plate+")":""):""};
 const multiDO=j=>extraDrv(j).length>0||vSlots(j).length>0||Object.keys(j.doX||{}).length>0;
 function nextDoNo(){let mx=Math.max(0,(n(S.company.doNext)||(isAqs()?20164:1))-1);S.jobs.forEach(j=>{allDOs(j).forEach(x=>{if(doNum(x.D))mx=Math.max(mx,doNum(x.D))})});return String(mx+1).padStart(n(S.company.doPad)||0,"0")}
 function jobPlate(j){for(const l of j.lines||[]){const a=byId("assets",l.assetId);if(a&&a.plate)return a.plate;const m=/\(([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/.exec(String(l.desc||"").toUpperCase());if(m)return m[1]}const m=/\b([A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\b/.exec(String(j.vehicle||"").toUpperCase());return m?m[1]:""}
@@ -2491,9 +2494,9 @@ ACT.picprep=d=>{
   const clean=t=>String(t||"").replace(/\(.*?\)/g,"").trim();const vend=j.fleet==="vendor";const k=slotOfD(j,d);const P=getDraft(j,k)||{};
   if(isSigned(getDO(j,k))){toast("DO untuk kenderaan ini sudah dihantar.");return}
   const dvId=k||(S.isDriver?curDriverId():j.driverId);const sdv=drivers().find(x=>x.id===dvId)||{};
-  DOF={id:d.id,k,pic:true,D:{date:P.date||todayISO(),lorryReg:P.lorryReg||(vend&&j.vendorPlate)||(multiDO(j)&&sdv.plate)||jobPlate(j)||sdv.plate||"",customerPo:P.customerPo!=null?P.customerPo:(j.po||""),
+  DOF={id:d.id,k,pic:true,D:{date:P.date||todayISO(),lorryReg:P.lorryReg||(isVSlot(k)&&String(k).slice(2))||(vend&&j.vendorPlate)||(multiDO(j)&&sdv.plate)||jobPlate(j)||sdv.plate||"",customerPo:P.customerPo!=null?P.customerPo:(j.po||""),
     items:(P.items&&P.items.length?P.items.map(x=>({desc:x.desc||"",qty:x.qty||""})):loadItems(j.load)),timeFrom:P.timeFrom||to24(j.time),timeTo:P.timeTo||"",from:P.from!=null?P.from:(j.pickup||""),to:P.to!=null?P.to:(j.dropoff||""),
-    iname:(P.issuer&&P.issuer.name)||(vend&&j.vendorDriver)||driverName(dvId)||clean(j.operator)||""},oldSig:(P.issuer&&P.issuer.sig)||""};
+    iname:(P.issuer&&P.issuer.name)||(isVSlot(k)&&vLineOf(j,k).vDriver)||(vend&&j.vendorDriver)||driverName(dvId)||clean(j.operator)||""},oldSig:(P.issuer&&P.issuer.sig)||""};
   if(isVSlot(k)){DOF.D.lorryReg=P.lorryReg||String(k).slice(2);DOF.D.iname=(P.issuer&&P.issuer.name)||(vLineOf(j,k).vDriver||"")}
   const D=DOF.D,f=(k,label,type,ph)=>`<div><label for="do-${k}">${label}</label><input id="do-${k}" type="${type||"text"}" data-dof="${k}" value="${esc(D[k])}" placeholder="${esc(ph||"")}"></div>`;
   $("#overlay").innerHTML=`<div class="dosheet" role="dialog" aria-modal="true" aria-label="Pautan PIC"><div class="in">
