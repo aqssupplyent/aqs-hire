@@ -610,6 +610,10 @@ const jobCust=j=>j&&j.customerId?custName(j.customerId):((j&&j.customerName)||"�
 const pill=([t,c])=>`<span class="pill ${c}">${esc(t)}</span>`;
 const exTag=d=>d&&d.example?`<span class="ex">contoh</span>`:"";
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+/* No. Job: AQS/MM-YY/0001 atau AK12/MM-YY/0001 (nombor bermula semula setiap bulan) */
+const jobPfx=()=>S.org==="ak12"?"AK12":"AQS";
+function jobNo(date){const d=validDate(date)?date:todayISO(),tag=d.slice(5,7)+"-"+d.slice(2,4),pf=jobPfx()+"/"+tag+"/";let mx=0;S.jobs.forEach(x=>{const no=String(x.no||"");if(no.startsWith(pf)){const k=+no.slice(pf.length);if(k)mx=Math.max(mx,k)}});return pf+String(mx+1).padStart(4,"0")}
+const isAutoJobNo=no=>/^(AQS|AK12)\/\d\d-\d\d\/\d{4}$/.test(String(no||""));
 function nextNo(prefix,list,date){const y=(date||todayISO()).slice(0,4);const re=new RegExp("^"+prefix+"/"+y+"/(\\d+)$");let mx=0;list.forEach(x=>{const m=re.exec(x.no||"");if(m)mx=Math.max(mx,+m[1])});return prefix+"/"+y+"/"+String(mx+1).padStart(4,"0")}
 function nextInvNo(date){const yy=(date||todayISO()).slice(2,4);let mx=Math.max(0,n(S.company.invNext)-1);S.invoices.forEach(i=>{const m=/^INV-\d{2}(\d{5})$/.exec(i.no||"");if(m)mx=Math.max(mx,+m[1])});return "INV-"+yy+String(mx+1).padStart(5,"0")}
 function jobItems(j){const ls=(j.lines||[]).filter(l=>l.type!=="note");if(!ls.length)return"—";const t=ls.map(l=>(n(l.qty)!==1?n(l.qty)+" × ":"")+String(l.desc||(byId("assets",l.assetId)||{}).name||"").split("\n")[0]).join(", ");return t.length>48?t.slice(0,46)+"…":t}
@@ -820,7 +824,7 @@ function chatter(F){
 function saveBtns(F){return F.dirty?`<button class="btn pri" data-act="save">Simpan</button><button class="btn" data-act="discard">Buang Perubahan</button>`:""}
 
 function jobForm(){
-  const F=ensureForm("job","jobs",()=>({no:nextNo("JOB",S.jobs),customerId:"",site:"",po:"",operator:"",startDate:todayISO(),endDate:"",status:"draft",lines:[blankLine()],notes:"",log:[logEntry("Rekod kerja dicipta")],createdAt:new Date().toISOString()}));
+  const F=ensureForm("job","jobs",()=>({no:jobNo(),customerId:"",site:"",po:"",operator:"",startDate:todayISO(),endDate:"",status:"draft",lines:[blankLine()],notes:"",log:[logEntry("Rekod kerja dicipta")],createdAt:new Date().toISOString()}));
   if(!F)return{cp:crumb([["Rekod Kerja","kerja"],["Tidak dijumpai"]]),main:emptyBox("Rekod Tidak Dijumpai","Rekod ini mungkin telah dipadam.")};
   const d=F.data,st=d.status;const ed=S.canWrite&&st!=="done"&&st!=="cancelled";
   if(ed&&!F.synced){F.synced=true;if(syncNote(d))F.dirty=true}
@@ -1485,7 +1489,7 @@ ACT.save=async()=>{
     if(ex)F.data.customerId=ex.id;else{const cid=newId("customers");try{await save("customers",cid,{name,regNo:"",contact:"",phone:"",email:"",address:"",log:[logEntry("Didaftarkan automatik daripada "+(F.kind==="job"?"rekod kerja ":"invois ")+(F.data.no||""))]});if(!byId("customers",cid))S.customers.push({id:cid,name});F.data.customerId=cid;toast(name+" didaftarkan sebagai pelanggan baharu")}catch(e){return}}
     if(F.kind==="invoice")F.data.customerName="";}
   const err=validate(F);if(err){toast(err);return}
-  if(F.kind==="job"&&F.isNew&&S.jobs.some(j=>j.no===F.data.no))F.data.no=nextNo("JOB",S.jobs);
+  if(F.kind==="job"&&F.isNew&&(S.jobs.some(j=>j.no===F.data.no)||(isAutoJobNo(F.data.no)&&validDate(F.data.startDate)&&F.data.no.split("/")[1]!==F.data.startDate.slice(5,7)+"-"+F.data.startDate.slice(2,4))))F.data.no=jobNo(F.data.startDate);
   if(!F.isNew&&(F.kind==="job"||F.kind==="invoice"))F.data.log=(F.data.log||[]).concat(logEntry("Butiran dikemas kini"));
   const prevJ=F.kind==="job"&&!F.isNew?byId("jobs",F.id):null;
   try{await save(COLMAP[F.kind],F.id,F.data);F.dirty=false;F.isNew=false;toast("Disimpan");render();
@@ -1640,7 +1644,7 @@ function jrToJob0(P){
   const note=[P.load?"Load : "+P.load:"",P.time?"Time : "+P.time:"",P.supervisor?"Pic : "+P.supervisor:""].filter(Boolean).join("\n");
   if(note)lines.push({type:"note",auto:true,desc:note});
   const drv=P.driver?drivers().find(x=>x.name&&P.driver.toLowerCase().includes(String(x.name).toLowerCase().split(" ")[0])):null;
-  return{cust,asset,job:{load:P.load,branch:P.branch,driverId:drv?drv.id:"",no:P.no||nextNo("JOB",S.jobs),customerId:cust?cust.id:"",customerName:cust?"":String(P.company||"").trim().toUpperCase(),site:P.project,po:"",time:P.time,pickup:P.pickup,dropoff:P.dropoff,vehicle:P.vehicle,operator:P.driver,supervisor:P.supervisor,startDate:P.dateISO||todayISO(),endDate:"",status:P.status==="cancelled"?"draft":P.status,lines,notes:"",source:"job-request",log:[logEntry("Dicipta daripada Job Request"+(P.no?" "+P.no:""))],createdAt:new Date().toISOString()}};
+  return{cust,asset,job:{load:P.load,branch:P.branch,driverId:drv?drv.id:"",no:P.no||jobNo(P.dateISO),customerId:cust?cust.id:"",customerName:cust?"":String(P.company||"").trim().toUpperCase(),site:P.project,po:"",time:P.time,pickup:P.pickup,dropoff:P.dropoff,vehicle:P.vehicle,operator:P.driver,supervisor:P.supervisor,startDate:P.dateISO||todayISO(),endDate:"",status:P.status==="cancelled"?"draft":P.status,lines,notes:"",source:"job-request",log:[logEntry("Dicipta daripada Job Request"+(P.no?" "+P.no:""))],createdAt:new Date().toISOString()}};
 }
 ACT.jrpaste=()=>{
   if(guardDirty())return;if(!S.canWrite){toast("Anda hanya boleh melihat.");return}
@@ -2270,7 +2274,8 @@ async function moveJob(jobId,to){
     allDOs(job).map(x=>x.k).forEach(k=>{if(!k){reno(nj.do,nj.driverId);return}const nk=mapDrv(k);const D=nj.doX[k];delete nj.doX[k];if(nk){nj.doX[nk]=D;reno(D,nk)}else{nj.doX["x"+k]=D;reno(D,"")}});
     delete nj.doDraft;delete nj.doDraftX;
     // no. job tidak bertindih
-    if(tJobs.some(j=>j.no===nj.no))nj.no=nj.no+"-"+String(from||"").toUpperCase();
+    if(isAutoJobNo(nj.no)){const tag=nj.no.split("/")[1],pf=(to==="ak12"?"AK12":"AQS")+"/"+tag+"/";let k=0;tJobs.forEach(j=>{const no=String(j.no||"");if(no.startsWith(pf))k=Math.max(k,+no.slice(pf.length)||0)});const old=nj.no;nj.no=pf+String(k+1).padStart(4,"0");nj.movedFromNo=old}
+    else if(tJobs.some(j=>j.no===nj.no))nj.no=nj.no+"-"+String(from||"").toUpperCase();
     const jid=tJobs.some(j=>j.id===jobId)?(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)):jobId;
     // invois baharu
     const invs=S.invoices.filter(i=>i.jobId===jobId);const newInvs=[];let mxI=Math.max(0,n(tCfg.invNext)-1);tInvs.forEach(i=>{const m=/^INV-\d{2}(\d{5})$/.exec(i.no||"");if(m)mxI=Math.max(mxI,+m[1])});
