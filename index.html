@@ -613,6 +613,10 @@ function toast(msg){const t=document.createElement("div");t.className="toast";t.
 /* No. Job: AQS/MM-YY/0001 atau AK12/MM-YY/0001 (nombor bermula semula setiap bulan) */
 const jobPfx=()=>S.org==="ak12"?"AK12":"AQS";
 function jobNo(date){const d=validDate(date)?date:todayISO(),tag=d.slice(5,7)+"-"+d.slice(2,4),pf=jobPfx()+"/"+tag+"/";let mx=0;S.jobs.forEach(x=>{const no=String(x.no||"");if(no.startsWith(pf)){const k=+no.slice(pf.length);if(k)mx=Math.max(mx,k)}});return pf+String(mx+1).padStart(4,"0")}
+/* pemandu hanya nampak job sendiri: nombor terakhir bulan itu diminta dari pelayan (SQL 020); jika belum ada, guna JD/ */
+async function jobNoSrv(date){const loc=jobNo(date),pf=loc.slice(0,loc.lastIndexOf("/")+1);
+  try{const r=await S.sb.rpc("job_no_max",{p_org:S.org||"aqs",p_prefix:pf});if(!r.error&&r.data!=null){const k=Math.max(+r.data||0,+loc.slice(pf.length)-1);return pf+String(k+1).padStart(4,"0")}}catch(e){}
+  return nextNo(DRV_PREFIX,S.jobs,date)}
 const isAutoJobNo=no=>/^(AQS|AK12)\/\d\d-\d\d\/\d{4}$/.test(String(no||""));
 function nextNo(prefix,list,date){const y=(date||todayISO()).slice(0,4);const re=new RegExp("^"+prefix+"/"+y+"/(\\d+)$");let mx=0;list.forEach(x=>{const m=re.exec(x.no||"");if(m)mx=Math.max(mx,+m[1])});return prefix+"/"+y+"/"+String(mx+1).padStart(4,"0")}
 function nextInvNo(date){const yy=(date||todayISO()).slice(2,4);let mx=Math.max(0,n(S.company.invNext)-1);S.invoices.forEach(i=>{const m=/^INV-\d{2}(\d{5})$/.exec(i.no||"");if(m)mx=Math.max(mx,+m[1])});return "INV-"+yy+String(mx+1).padStart(5,"0")}
@@ -2346,7 +2350,7 @@ ACT.drvjob=()=>{const dv=drivers().find(x=>x.id===curDriverId());if(!dv){toast("
     if(!v("dj-pickup")&&!v("dj-dropoff")&&!v("dj-site")){toast("Isi projek atau lokasi pickup / dropoff.");return false}
     const st=validDate(v("dj-start"))?v("dj-start"):todayISO();
     const cu=S.customers.find(c=>String(c.name).trim().toLowerCase()===cn.toLowerCase());
-    const d={no:nextNo(DRV_PREFIX,S.jobs,st),customerId:cu?cu.id:"",customerName:cu?"":cn.toUpperCase(),site:v("dj-site"),po:v("dj-po"),load:v("dj-load"),pickup:v("dj-pickup"),dropoff:v("dj-dropoff"),supervisor:v("dj-sv"),time:fmtAP(v("dj-time")),
+    const d={no:await jobNoSrv(st),customerId:cu?cu.id:"",customerName:cu?"":cn.toUpperCase(),site:v("dj-site"),po:v("dj-po"),load:v("dj-load"),pickup:v("dj-pickup"),dropoff:v("dj-dropoff"),supervisor:v("dj-sv"),time:fmtAP(v("dj-time")),
       startDate:st,endDate:validDate(v("dj-end"))?v("dj-end"):"",fleet:"own",driverId:"",vehicle:"",operator:"",status:"draft",source:"driver",requestedBy:dv.id,requestedByName:dv.name+(dv.plate?" ("+dv.plate+")":""),requestNew:true,offerPrice:price,lines:[blankLine()],notes:"",
       log:[logEntry("Job dihantar oleh pemandu "+dv.name+(dv.plate?" ("+dv.plate+")":"")+" untuk tindakan admin")],createdAt:new Date().toISOString()};
     try{syncRoutes(d)}catch(e){}try{syncNote(d)}catch(e){}
