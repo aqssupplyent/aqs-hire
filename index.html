@@ -540,6 +540,7 @@ Object.assign(EN,{"Kalendar Job (iPhone / Google Calendar)":"Job Calendar (iPhon
 Object.assign(EN,{"Simpan / Kongsi PDF":"Save / Share PDF","Cetak":"Print","PDF Sedia":"PDF Ready","Kongsi / Simpan PDF":"Share / Save PDF","PDF tidak dapat disediakan. Cuba lagi, atau guna butang Cetak.":"The PDF could not be prepared. Try again, or use the Print button."});
 Object.assign(EN,{"Pautan untuk lori sewa":"Link for rented lorry","(job":"(job","). Boleh diisi sekali; tamat bila DO dihantar atau selepas 7 hari.":"). Can be filled in once; expires when the DO is submitted or after 7 days."});
 EN_RX.push([/^Mulai Januari 2027: (\S+) \(bermula semula setiap bulan\)$/,"From January 2027: $1 (restarts every month)"]);
+Object.assign(EN,{"Kongsi ke WhatsApp":"Share to WhatsApp"});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -847,6 +848,7 @@ function jobForm(){
     if(actInv.length)acts+=actInv.map(i=>`<button class="btn pri" data-act="open" data-v="invois" data-id="${i.id}">Lihat Invois ${esc(i.no||"Draf")}</button>`).join("");
     else if(["confirmed","ongoing","done"].includes(st))acts+=`<button class="btn ${st==="done"?"pri":""}" data-act="mkinv">Cipta Invois</button>`;
     if(st!=="cancelled"&&st!=="done")acts+=`<button class="btn warn" data-act="jobst" data-k="cancelled">Batal</button>`;
+    if(st!=="cancelled"&&!F.isNew&&d.fleet!=="vendor")acts+=`<button class="btn" data-act="jobwa">Kongsi ke WhatsApp</button>`;
     /* satu butang bagi setiap tindakan; jika lebih dari satu kenderaan, pilih kenderaan dalam tetingkap kecil */
     const slotBtn=(act,label,ks,cls)=>{if(!ks.length)return "";return ks.length===1?`<button class="btn ${cls||""}" data-act="${act}" data-id="${F.id}" data-s="${esc(ks[0])}">${label}</button>`:`<button class="btn ${cls||""}" data-act="slotpick" data-k="${act}" data-t="${esc(label)}" data-id="${F.id}" data-ss="${esc(JSON.stringify(ks))}">${label}</button>`};
     if(st==="confirmed"||st==="ongoing")acts+=slotBtn("dofill","Isi DO",doSlots(d).filter(k=>!isSigned(getDO(d,k))));
@@ -1475,6 +1477,22 @@ ACT.lineveh=d=>{const L=form.data.lines,i=+d.i,l=L[i];if(!l)return;
   const nl=Object.assign({},l,{assetId:"",qty:1});nl.desc=String(l.desc||"").replace(/\s*\((?:[A-Z]{1,3}\s?\d{1,4}\s?[A-Z]?)\)/,"");
   if(n(l.qty)>1)l.qty=n(l.qty)-1;L.splice(i+1,0,nl);form.dirty=true;render();
   const sel=document.querySelector(`[data-l="${i+1}"][data-lf="assetId"]`);if(sel){sel.focus();toast("Pilih lori / aset untuk kenderaan kedua")}};
+/* kongsi butiran job ke kumpulan WhatsApp (pengguna pilih kumpulan dalam WhatsApp) */
+function jobWaText(j){const E=LANG==="en",T=(m,e)=>E?e:m,U=x=>String(x||"").trim();
+  const veh=[];
+  if(j.fleet==="vendor"){(j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate)).forEach(l=>veh.push(normPlate(l.vPlate)+(l.vDriver?" · "+String(l.vDriver).toUpperCase():"")+(l.vName?" ("+String(l.vName).toUpperCase()+")":"")));if(!veh.length&&j.vendorPlate)veh.push(normPlate(j.vendorPlate)+(j.vendorDriver?" · "+j.vendorDriver:""))}
+  else{jobDrvIds(j).forEach(id=>{const d=drivers().find(x=>x.id===id);if(d)veh.push((d.plate?normPlate(d.plate)+" · ":"")+d.name)});
+    (j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate)).forEach(l=>veh.push(normPlate(l.vPlate)+(l.vDriver?" · "+String(l.vDriver).toUpperCase():"")+" ("+T("lori sewa","rented lorry")+")"))}
+  const cust=j.customerId?custName(j.customerId):U(j.customerName);
+  const L=[];const add=(k,v)=>{if(U(v))L.push(k+" : "+U(v))};
+  add(T("No. Job","Job No."),j.no);if(j.reqNo)add("Job Request",j.reqNo);
+  add(T("Pelanggan","Customer"),cust);add(T("Projek / Tapak","Project / Site"),j.site);add("PO",j.po);
+  add(T("Tarikh","Date"),dayDate(j.startDate)+(j.endDate&&j.endDate!==j.startDate?" – "+dmy(j.endDate):"")+(j.time?" · "+j.time:""));
+  add(T("Muatan","Load"),j.load);add("Pickup",j.pickup);add("Drop-off",j.dropoff);add(T("PIC Tapak","Site PIC"),j.supervisor);
+  const st={draft:T("Draf","Draft"),confirmed:T("Disahkan","Confirmed"),ongoing:T("Sedang Berjalan","In Progress"),done:T("Selesai","Done")}[j.status]||"";
+  return "✅ *"+T("JOB TELAH MASUK SISTEM","JOB RECORDED IN SYSTEM")+"*"+(st?" ("+st+")":"")+"\n\n"+L.join("\n")+(veh.length?"\n\n🚚 "+T("Kenderaan","Vehicle")+" :\n"+veh.map(v=>"• "+v).join("\n"):"")+"\n\n— "+orgLabel()}
+ACT.jobwa=()=>{if(!form||form.kind!=="job")return;if(form.dirty){toast("Simpan rekod kerja dahulu.");return}
+  const txt=jobWaText(Object.assign({},form.data));window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank","noopener")};
 ACT.descadd=d=>{const l=form.data.lines[+d.i];const cur=String(l.desc||"");if(cur.split("\n").some(x=>x.trim().toLowerCase()===d.t))return;l.desc=cur?cur+"\n"+d.t:d.t;form.dirty=true;render()};
 ACT.descreset=d=>{const l=form.data.lines[+d.i];l.desc=buildDesc(byId("assets",l.assetId),lineContext(),l.desc);form.dirty=true;render()};
 ACT.addnote=()=>{form.data.lines.push({type:"note",desc:""});form.dirty=true;render()};
