@@ -339,6 +339,13 @@ select option{background:var(--surface);color:var(--ink)}
   .nav a{padding:11px 10px;font-size:16px;opacity:.9}
   .who{margin-left:auto}
 }
+/* tablet / komputer kecil: menu jadi baris tab mendatar di bawah nama syarikat (seperti IM) */
+@media (min-width:721px) and (max-width:1480px){
+  .menu-btn{display:none!important}
+  .nav,.appbar.open .nav{display:flex;flex-direction:row;order:9;width:100%;gap:2px;padding:0 0 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{padding:8px 12px;font-size:15px;opacity:.85;flex:none}
+}
 @media (max-width:720px){
   .fields{grid-template-columns:minmax(0,1fr)}
   /* lists become stacked cards */
@@ -687,7 +694,7 @@ window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(NAV.
 function render(){
   if(S.isDriver&&route.view!=="tugasan"){route.view="tugasan";route.id=null;form=null}
   if(S.isStaff&&!canSee(route.view)){const f=navList()[0];route={view:f?f[0]:"none",id:null};form=null}
-  $("#nav").innerHTML=navList().map(([k,t])=>`<a href="#${k}" class="${route.view===k?"on":""}" data-act="nav" data-v="${k}" data-notr>${navLabel(k,t)}</a>`).join("");
+  $("#nav").innerHTML=navList().map(([k,t])=>`<a href="#${k}" class="${route.view===k?"on":""}" data-act="nav" data-v="${k}" data-notr>${navLabel(k,t)}</a>`).join("");try{const on=document.querySelector("#nav a.on"),nv=$("#nav");if(on&&nv&&nv.scrollWidth>nv.clientWidth+4){const x=on.offsetLeft-nv.offsetLeft;if(x<nv.scrollLeft||x+on.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=Math.max(0,x-40)}}catch(e){}
   const V=route.view==="none"?()=>({cp:crumb([["Tiada Akses"]]),main:emptyBox("Tiada Akses","Akaun anda belum diberi akses kepada mana-mana menu. Minta admin pilih akses di Tetapan → Akaun Log Masuk.")}):(VIEWS[route.view]||VIEWS.utama);const out=V();
   $("#cp").innerHTML=out.cp;$("#main").innerHTML=(S.offline?`<div class="banner">Data belum dapat dicapai. Paparan mungkin tidak terkini.</div>`:"")+(!S.canWrite?`<div class="banner">Akaun anda belum didaftarkan sebagai staf, jadi rekod tidak boleh dilihat atau diubah. Minta pentadbir tambah e-mel anda dalam jadual staf.</div>`:"")+out.main;
   if(out.after)out.after();
