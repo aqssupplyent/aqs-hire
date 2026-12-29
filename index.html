@@ -119,6 +119,22 @@ tfoot td{font-weight:600;background:var(--sunk)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;text-align:left}
 .kpi:hover{border-color:var(--primary)}
+.dsec{margin-bottom:18px}.dsub{font-family:var(--f-body,inherit);font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}
+.dacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.dact{display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--r);padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
+.dact:hover{border-color:var(--primary)}.dact b{font-family:var(--f-display);font-size:24px;min-width:28px;text-align:center}.dact span{font-size:13px;line-height:1.3}
+.dok{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:14px;color:var(--muted);font-size:14px}
+.dbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.dchart{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:18px}
+.dbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;cursor:default}
+.dbar i{display:block;width:70%;max-width:46px;background:color-mix(in srgb,var(--primary) 45%,transparent);border-radius:4px 4px 0 0}
+.dbar i.cur{background:var(--primary)}.dbar:hover i{outline:2px solid var(--primary);outline-offset:1px}
+.dbar .dv{font-size:11px;color:var(--ink,inherit);white-space:nowrap;min-height:15px;font-variant-numeric:tabular-nums}.dbar .dl{font-size:12px;color:var(--muted);margin-top:4px}
+.dtbl{margin-top:10px;font-size:13px}.dtbl summary{cursor:pointer;color:var(--primary)}.dtbl table{width:100%;margin-top:6px}.dtbl td,.dtbl th{padding:4px 6px;border-bottom:1px solid var(--line)}
+.dup{color:var(--ok,#2f8f4e)}.ddn{color:var(--bad)}
+.dutil{display:flex;flex-direction:column;gap:12px}.dut{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.dut small{color:var(--muted)}.dut span{margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums}
+.dum{height:8px;background:var(--sunk,rgba(127,127,127,.15));border-radius:4px;margin-top:4px;overflow:hidden}.dum i{display:block;height:100%;background:var(--primary);border-radius:4px}
+
 .perms{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}.perms .pl{grid-column:1/-1;font-weight:600}.perms .ph{grid-column:1/-1;margin:2px 0 0;color:var(--muted);font-size:13px}.perms .chk{display:flex;align-items:center;gap:8px;font-size:15px}.perms .chk input{width:18px;height:18px}.permtxt{font-size:12px;color:var(--muted);margin-top:2px;white-space:normal}
 .acctbl{table-layout:auto;width:100%}.acctbl td{white-space:normal;vertical-align:middle}.acctbl td.em{white-space:nowrap}.rowacts{display:flex;justify-content:flex-end;gap:6px}
 @media (max-width:900px){.acctbl td.em{white-space:normal;overflow-wrap:anywhere}.rowacts{flex-wrap:wrap;justify-content:flex-start}}
@@ -550,6 +566,8 @@ Object.assign(EN,{"Pautan untuk lori sewa":"Link for rented lorry","(job":"(job"
 EN_RX.push([/^Mulai Januari 2027: (\S+) \(bermula semula setiap bulan\)$/,"From January 2027: $1 (restarts every month)"]);
 Object.assign(EN,{"Kongsi ke WhatsApp":"Share to WhatsApp"});
 Object.assign(EN,{"Hantar WhatsApp":"Send WhatsApp","Menyediakan…":"Preparing…","✓ Dihantar":"✓ Sent","Salin":"Copy","Gagal":"Failed","Tekan":"Tap","untuk setiap lori. Pautan terus dihantar ke nombor pemandu.":"for each lorry. The link goes straight to the driver's number."});
+Object.assign(EN,{"Perlu Tindakan": "Needs Action", "job selesai belum diinvois": "jobs done, not invoiced", "job belum ada pemandu": "jobs without a driver", "job berjalan, DO belum lengkap": "jobs in progress, DO incomplete", "job request baharu dari pemandu": "new job requests from drivers", "invois draf belum disahkan": "draft invoices not posted", "invois lewat tempoh": "overdue invoices", "dokumen kenderaan hampir / sudah tamat": "vehicle documents expiring / expired", "tuntutan menunggu kelulusan": "claims awaiting approval", "✅ Tiada tindakan tertunggak. Semua kerja terkini.": "✅ Nothing pending. All work is up to date.", "Jadual Hari Ini & Esok": "Today & Tomorrow Schedule", "Hari": "Day", "Masa": "Time", "Laluan": "Route", "Lori / Pemandu": "Lorry / Driver", "Hari ini": "Today", "Esok": "Tomorrow", "Tiada pemandu": "No driver", "Tiada job dijadualkan untuk hari ini atau esok.": "No jobs scheduled for today or tomorrow.", "Invois 6 Bulan": "Invoices, Last 6 Months", "Lihat jadual": "Show table", "Bulan": "Month", "Invois": "Invoices", "Kutipan": "Collected", "Job": "Jobs", "Penggunaan Lori Bulan Ini": "Lorry Usage This Month", "Tiada lori sendiri didaftarkan.": "No own lorries registered.", "berbanding": "vs"});
+EN_RX.push([/^(\d+)\/(\d+) hari · (\d+)%$/,"$1/$2 days · $3%"]);
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -743,6 +761,7 @@ VIEWS.utama=()=>{
     <button class="kpi" data-act="kpi" data-v="invois" data-k="paid"><div class="l">Kutipan Bulan Ini</div><div class="v">${RM(collected)}</div><div class="s">bayaran diterima ${esc(new Date().toLocaleDateString(LOC(),{month:"long",year:"numeric"}))}</div></button>
   </div>`;
   const da=docAlerts();
+  main+=dashExtra(today,over,toInvoice,da);
   if(da.length)main+=`<section style="margin-bottom:18px"><h2 class="sec">Dokumen Perlu Perhatian</h2><div class="tbl-wrap"><table><thead><tr><th>Kenderaan / Pemandu</th><th>Dokumen</th><th>Tarikh Tamat</th><th>Status</th></tr></thead><tbody>${da.slice(0,12).map(x=>`<tr class="click" data-act="open" data-v="${x.v}" data-id="${esc(x.id)}"><td class="mono">${esc(x.who)}</td><td>${esc(x.what)}</td><td class="num">${dmy(x.expiry)}</td><td>${docPill(x.st)}</td></tr>`).join("")}</tbody></table></div></section>`;
   const overRows=open.sort((a,b)=>(a.i.dueDate||"").localeCompare(b.i.dueDate||"")).slice(0,8);
   main+=`<div class="grid2"><section><h2 class="sec">Invois Perlu Dikutip</h2>${overRows.length?`<div class="tbl-wrap"><table><thead><tr><th>No.</th><th>Pelanggan</th><th>Tarikh Akhir</th><th class="r">Baki</th><th>Status</th></tr></thead><tbody>${overRows.map(({i,c})=>`<tr class="click" data-act="open" data-v="invois" data-id="${i.id}"><td class="mono">${esc(i.no)}</td><td>${esc(custName(i.customerId))}</td><td class="num">${dmy(i.dueDate)}</td><td class="r num">${RM(c.due)}</td><td>${invPill(i)}</td></tr>`).join("")}</tbody></table></div>`:emptyBox("Tiada Baki Tertunggak","Semua invois yang disahkan sudah dibayar penuh.")}</section>
@@ -752,6 +771,42 @@ VIEWS.utama=()=>{
   return{cp,main};
 };
 
+/* ---- Papan pemuka: tindakan, jadual hari ini/esok, trend invois, penggunaan lori ---- */
+function dashExtra(today,over,toInvoice,da){
+  const tmr=addDays(today,1),live=j=>j.status!=="cancelled"&&j.status!=="draft";
+  const noDrv=S.jobs.filter(j=>(j.status==="confirmed"||j.status==="ongoing")&&j.fleet!=="vendor"&&!jobDrvIds(j).length);
+  const doPend=S.jobs.filter(j=>j.status==="ongoing"&&String(j.startDate||"")<=today&&!doAllDone(j));
+  const drafts=S.invoices.filter(i=>i.status==="draft");
+  const reqs=S.jobs.filter(j=>j.requestNew&&j.status==="draft");
+  let claims=[];try{claims=S.cost&&S.cost.rows?pendingClaims():[]}catch(e){}
+  const A=[[toInvoice.length,"🧾","job selesai belum diinvois","kerja","done"],[noDrv.length,"👷","job belum ada pemandu","kerja","confirmed"],[doPend.length,"✍️","job berjalan, DO belum lengkap","kerja","ongoing"],
+    [reqs.length,"🆕","job request baharu dari pemandu","kerja","draft"],[drafts.length,"📝","invois draf belum disahkan","invois","draft"],[over.length,"⏰","invois lewat tempoh","invois","overdue"],
+    [da.length,"📄","dokumen kenderaan hampir / sudah tamat","aset",""],[claims.length,"💳","tuntutan menunggu kelulusan","kos",""]].filter(x=>x[0]>0);
+  let h=`<section class="dsec"><h2 class="sec">Perlu Tindakan</h2>${A.length?`<div class="dacts">${A.map(([c,ic,t,v,k])=>`<button class="dact" data-act="kpi" data-v="${v}" data-k="${k||"all"}"><b>${c}</b><i aria-hidden="true" style="font-style:normal">${ic}</i><span>${t}</span></button>`).join("")}</div>`:`<div class="dok">✅ Tiada tindakan tertunggak. Semua kerja terkini.</div>`}</section>`;
+  /* jadual hari ini & esok */
+  const on=(j,d)=>{const st=String(j.startDate||""),en=String(j.endDate||"")||st;return st&&st<=d&&en>=d};
+  const sched=S.jobs.filter(j=>live(j)&&(on(j,today)||on(j,tmr)||(j.status==="ongoing"&&String(j.startDate||"")<=today&&!j.endDate))).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate))||String(to24(a.time)||"").localeCompare(String(to24(b.time)||"")));
+  const lor=j=>j.fleet==="vendor"?(j.lines||[]).filter(l=>isVLine(l)&&normPlate(l.vPlate)).map(l=>normPlate(l.vPlate)+(l.vDriver?" · "+String(l.vDriver).toUpperCase():"")).join("<br>")||esc(j.vendorPlate||"VENDOR"):jobDrvIds(j).map(id=>{const d=drivers().find(x=>x.id===id);return d?esc((d.plate?normPlate(d.plate)+" · ":"")+d.name):""}).filter(Boolean).join("<br>")||`<span class="pill p-bad">Tiada pemandu</span>`;
+  const dayTag=j=>on(j,today)||String(j.startDate||"")<today?`<span class="pill p-amber">Hari ini</span>`:`<span class="pill p-info">Esok</span>`;
+  h+=`<section class="dsec"><h2 class="sec">Jadual Hari Ini &amp; Esok <small class="dsub">${esc(dayDate(today))}</small></h2>${sched.length?`<div class="tbl-wrap"><table class="stack"><thead><tr><th>Hari</th><th>Masa</th><th>No. Job</th><th>Pelanggan</th><th>Laluan</th><th>Lori / Pemandu</th><th>Status</th></tr></thead><tbody>${sched.map(j=>`<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td data-l="Hari">${dayTag(j)}</td><td data-l="Masa">${esc(j.time||"—")}</td><td data-l="No. Job" class="mono">${esc(j.no||"")}</td><td data-l="Pelanggan">${esc(jobCust(j))}</td><td data-l="Laluan">${esc(j.pickup||"—")} → ${esc(j.dropoff||j.site||"—")}</td><td data-l="Lori / Pemandu">${lor(j)}</td><td data-l="Status"><span class="pill ${JOB_ST[j.status][1]}">${JOB_ST[j.status][0]}</span>${anyDO(j)?` <span class="pill p-ok">DO</span>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="dok">Tiada job dijadualkan untuk hari ini atau esok.</div>`}</section>`;
+  /* trend invois 6 bulan */
+  const M=[];for(let k=5;k>=0;k--){const d=new Date(today.slice(0,7)+"-01T00:00:00");d.setMonth(d.getMonth()-k);const ym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");M.push({ym,lab:d.toLocaleDateString(LOC(),{month:"short"}),inv:0,col:0,jobs:0})}
+  const idx=ym=>M.findIndex(x=>x.ym===ym);
+  S.invoices.forEach(i=>{if(i.status!=="posted")return;const k=idx(String(i.date||"").slice(0,7));if(k>=0)M[k].inv+=invCalc(i).total;(i.payments||[]).forEach(p=>{const q=idx(String(p.date||"").slice(0,7));if(q>=0)M[q].col+=n(p.amount)})});
+  S.jobs.forEach(j=>{if(j.status==="cancelled")return;const k=idx(String(j.startDate||"").slice(0,7));if(k>=0)M[k].jobs++});
+  const mx=Math.max(1,...M.map(x=>x.inv)),cur=M[5],prev=M[4],chg=prev.inv>0?Math.round((cur.inv-prev.inv)/prev.inv*100):null;
+  const chart=`<div class="dchart" role="img" aria-label="Jumlah invois 6 bulan">${M.map((x,i)=>`<div class="dbar" title="${esc(x.lab)}: invois ${RM(x.inv)} · kutipan ${RM(x.col)} · ${x.jobs} job"><span class="dv">${i===5||x.inv===mx?esc(rmShort(x.inv)):""}</span><i style="height:${Math.max(2,Math.round(x.inv/mx*100))}%" class="${i===5?"cur":""}"></i><span class="dl">${esc(x.lab)}</span></div>`).join("")}</div>`;
+  const tbl=`<details class="dtbl"><summary>Lihat jadual</summary><table><thead><tr><th>Bulan</th><th class="r">Invois</th><th class="r">Kutipan</th><th class="r">Job</th></tr></thead><tbody>${M.map(x=>`<tr><td>${esc(x.lab)}</td><td class="r">${RM(x.inv)}</td><td class="r">${RM(x.col)}</td><td class="r">${x.jobs}</td></tr>`).join("")}</tbody></table></details>`;
+  /* penggunaan lori bulan ini */
+  const ym=today.slice(0,7),d0=ym+"-01",dN=+today.slice(8,10);
+  const own=[...new Set(drivers().map(d=>normPlate(d.plate)).filter(Boolean))];
+  const U=own.map(pl=>{const days=new Set();S.jobs.forEach(j=>{if(!live(j)||!jobLorries(j).includes(pl))return;let st=String(j.startDate||"");if(!st)return;let en=String(j.endDate||"")||(j.status==="ongoing"?today:st);if(st<d0)st=d0;if(en>today)en=today;for(let d=st,g=0;d<=en&&g<40;d=addDays(d,1),g++)days.add(d)});
+    const dv=drivers().find(x=>normPlate(x.plate)===pl);return{pl,nm:dv?dv.name:"",d:days.size,p:Math.round(days.size/Math.max(1,dN)*100)}}).sort((a,b)=>b.d-a.d);
+  const util=U.length?`<div class="dutil">${U.map(u=>`<div class="du" title="${esc(u.pl)}: ${u.d} daripada ${dN} hari"><div class="dut"><b>${esc(u.pl)}</b><small>${esc(u.nm)}</small><span>${u.d}/${dN} hari · ${u.p}%</span></div><div class="dum"><i style="width:${Math.min(100,u.p)}%"></i></div></div>`).join("")}</div>`:`<div class="dok">Tiada lori sendiri didaftarkan.</div>`;
+  h+=`<div class="grid2 dsec"><section><h2 class="sec">Invois 6 Bulan <small class="dsub">${esc(cur.lab)}: ${RM(cur.inv)}${chg===null?"":` · <span class="${chg>=0?"dup":"ddn"}">${chg>=0?"▲":"▼"} ${Math.abs(chg)}%</span> <span>berbanding</span> ${esc(prev.lab)}`}</small></h2><div class="dbox">${chart}${tbl}</div></section>
+    <section><h2 class="sec">Penggunaan Lori Bulan Ini</h2><div class="dbox">${util}</div></section></div>`;
+  return h}
+const rmShort=v=>{v=n(v);return v>=1e6?"RM "+(v/1e6).toFixed(1)+"j":v>=1e3?"RM "+(v/1e3).toFixed(v>=1e4?0:1)+"k":"RM "+Math.round(v)};
 /* ---- Jobs ---- */
 VIEWS.kerja=()=>{
   if(route.id)return jobForm();
