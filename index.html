@@ -3117,7 +3117,9 @@ function loginView(mode,msg){try{markBoot()}catch(e){}
 }
 /* aplikasi dibuka semula (bukan muat semula / pautan terus): tunjuk Pilih Syarikat; syarikat dikekalkan dalam sesi yang sama */
 function readOrg(){try{if(/[?&]pilih\b/.test(location.search)){localStorage.removeItem("aqs-org");history.replaceState(null,"",location.pathname+location.hash)}
-  const fresh=!sessionStorage.getItem("aqs-sess");sessionStorage.setItem("aqs-sess","1");const deep=/^#[a-z]/i.test(location.hash||"")||/[?&](do|pic|vjob)=/.test(location.search);
+  let nt="";try{nt=(performance.getEntriesByType("navigation")[0]||{}).type||""}catch(e){}
+  /* telefon, tablet atau komputer: apa-apa bukaan baharu (bukan "muat semula") dikira buka semula aplikasi, termasuk tab yang dipulihkan oleh pelayar */
+  const fresh=!sessionStorage.getItem("aqs-sess")||(nt&&nt!=="reload");sessionStorage.setItem("aqs-sess","1");const deep=/^#[a-z]/i.test(location.hash||"")||/[?&](do|pic|vjob)=/.test(location.search);
   if(fresh&&!deep)return"";return localStorage.getItem("aqs-org")||""}catch(e){return""}}
 function writeOrg(v){try{sessionStorage.setItem("aqs-sess","1");v?localStorage.setItem("aqs-org",v):localStorage.removeItem("aqs-org")}catch(e){}}
 function orgPicker(){
