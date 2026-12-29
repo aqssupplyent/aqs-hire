@@ -244,7 +244,7 @@ select option{background:var(--surface);color:var(--ink)}
 .orgcard .on{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .orgcard .on b{font-family:var(--f-display);font-size:20px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 .orgcard .on small{font-size:13px;color:var(--muted)}
-.orgcard .go{flex:none;font-size:26px;color:var(--muted);line-height:1}
+.orgcard .go{flex:none;font-size:26px;color:var(--muted);line-height:1}.orgcard .onb{flex:none;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#e5484d;color:#fff;font:700 13px/24px system-ui,sans-serif;text-align:center;margin-right:4px}.orgcard .onb:empty{display:none}
 .drvpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .drvpick .btn{padding:18px;text-align:left;display:flex;flex-direction:column;gap:2px;font-size:20px;white-space:normal;overflow-wrap:anywhere}
 .drvpick .btn span{font-size:13px;color:var(--muted);font-weight:400}
@@ -3119,8 +3119,16 @@ function readOrg(){try{if(/[?&]pilih\b/.test(location.search)){localStorage.remo
 function writeOrg(v){try{v?localStorage.setItem("aqs-org",v):localStorage.removeItem("aqs-org")}catch(e){}}
 function orgPicker(){
   $("#cp").innerHTML=`<div class="crumb"><span>Pilih Syarikat</span></div>`;$("#nav").innerHTML="";
-  $("#main").innerHTML=`<p style="color:var(--muted);margin:0 0 12px">Akaun ${esc(S.userName)} ialah ahli beberapa syarikat. Pilih syarikat untuk dibuka.</p><div class="orgpick">${S.orgs.map(o=>`<button class="orgcard" data-act="pickorg" data-id="${esc(o.id)}"><i class="${o.id==="aqs"?"":"navy"}" aria-hidden="true">${esc(orgInitials(o.name))}</i><span class="on"><b>${esc(o.name)}</b><small>${o.role==="driver"?"Pemandu":o.role==="staff"?"Staf":"Admin"}</small></span><span class="go" aria-hidden="true">›</span></button>`).join("")}${imOk()?`<button class="orgcard" data-act="openim"><i class="im" aria-hidden="true">IM</i><span class="on"><b>IM HYDRAULICS &amp; TOOLS</b><small>${imSso()==="admin"?"Admin":"Staf"} · Stok &amp; Invois</small></span><span class="go" aria-hidden="true">›</span></button>`:""}</div>`;
+  $("#main").innerHTML=`<p style="color:var(--muted);margin:0 0 12px">Akaun ${esc(S.userName)} ialah ahli beberapa syarikat. Pilih syarikat untuk dibuka.</p><div class="orgpick">${S.orgs.map(o=>`<button class="orgcard" data-act="pickorg" data-id="${esc(o.id)}"><i class="${o.id==="aqs"?"":"navy"}" aria-hidden="true">${esc(orgInitials(o.name))}</i><span class="on"><b>${esc(o.name)}</b><small>${o.role==="driver"?"Pemandu":o.role==="staff"?"Staf":"Admin"}</small></span>${o.role==="driver"?"":`<span class="onb" data-onb="${esc(o.id)}" aria-label="Notifikasi baharu"></span>`}<span class="go" aria-hidden="true">›</span></button>`).join("")}${imOk()?`<button class="orgcard" data-act="openim"><i class="im" aria-hidden="true">IM</i><span class="on"><b>IM HYDRAULICS &amp; TOOLS</b><small>${imSso()==="admin"?"Admin":"Staf"} · Stok &amp; Invois</small></span><span class="go" aria-hidden="true">›</span></button>`:""}</div>`;
+  orgBadges();clearInterval(S._obT);S._obT=setInterval(()=>{if(document.querySelector("[data-onb]"))orgBadges();else clearInterval(S._obT)},60000);
 }
+/* kiraan notifikasi belum dibaca bagi setiap syarikat (skrin Pilih Syarikat) */
+async function orgBadges(){if(!S.sb)return;const since=Date.now()-30*864e5,iso=new Date(since).toISOString();
+  for(const o of S.orgs){if(o.role==="driver")continue;const el=document.querySelector('[data-onb="'+o.id+'"]');if(!el)continue;
+    try{const r=await S.sb.from("jobs").select("id,log:data->log").eq("org",o.id).gte("updated_at",iso);if(r.error)continue;
+      let seen=0;try{seen=+localStorage.getItem("aqs-nseen:"+o.id+":"+(S.uid||""))||0}catch(e){}
+      let c=0;(r.data||[]).forEach(j=>(Array.isArray(j.log)?j.log:(j.data&&Array.isArray(j.data.log)?j.data.log:[])).forEach(e=>{if(!e||!e.msg||!e.t||(e.uid&&e.uid===S.uid))return;if(!NOTIF_RX.some(x=>x[0].test(e.msg)))return;const t=Date.parse(e.t);if(t>since&&t>seen)c++}));
+      el.textContent=c?(c>99?"99+":String(c)):"";el.title=c?c+" notifikasi baharu":""}catch(e){}}}
 ACT.pickorg=d=>{writeOrg(d.id);location.reload()};
 ACT.openim=async(d,btn)=>{if(btn)btn.disabled=true;await openIM(true)};
 ACT.switchorg=()=>{writeOrg("");location.reload()};
