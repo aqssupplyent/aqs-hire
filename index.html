@@ -3119,11 +3119,20 @@ function readOrg(){try{if(/[?&]pilih\b/.test(location.search)){localStorage.remo
 function writeOrg(v){try{v?localStorage.setItem("aqs-org",v):localStorage.removeItem("aqs-org")}catch(e){}}
 function orgPicker(){
   $("#cp").innerHTML=`<div class="crumb"><span>Pilih Syarikat</span></div>`;$("#nav").innerHTML="";
-  $("#main").innerHTML=`<p style="color:var(--muted);margin:0 0 12px">Akaun ${esc(S.userName)} ialah ahli beberapa syarikat. Pilih syarikat untuk dibuka.</p><div class="orgpick">${S.orgs.map(o=>`<button class="orgcard" data-act="pickorg" data-id="${esc(o.id)}"><i class="${o.id==="aqs"?"":"navy"}" aria-hidden="true">${esc(orgInitials(o.name))}</i><span class="on"><b>${esc(o.name)}</b><small>${o.role==="driver"?"Pemandu":o.role==="staff"?"Staf":"Admin"}</small></span>${o.role==="driver"?"":`<span class="onb" data-onb="${esc(o.id)}" aria-label="Notifikasi baharu"></span>`}<span class="go" aria-hidden="true">›</span></button>`).join("")}${imOk()?`<button class="orgcard" data-act="openim"><i class="im" aria-hidden="true">IM</i><span class="on"><b>IM HYDRAULICS &amp; TOOLS</b><small>${imSso()==="admin"?"Admin":"Staf"} · Stok &amp; Invois</small></span><span class="go" aria-hidden="true">›</span></button>`:""}</div>`;
+  $("#main").innerHTML=`<p style="color:var(--muted);margin:0 0 12px">Akaun ${esc(S.userName)} ialah ahli beberapa syarikat. Pilih syarikat untuk dibuka.</p><div class="orgpick">${S.orgs.map(o=>`<button class="orgcard" data-act="pickorg" data-id="${esc(o.id)}"><i class="${o.id==="aqs"?"":"navy"}" aria-hidden="true">${esc(orgInitials(o.name))}</i><span class="on"><b>${esc(o.name)}</b><small>${o.role==="driver"?"Pemandu":o.role==="staff"?"Staf":"Admin"}</small></span>${o.role==="driver"?"":`<span class="onb" data-onb="${esc(o.id)}" aria-label="Notifikasi baharu"></span>`}<span class="go" aria-hidden="true">›</span></button>`).join("")}${imOk()?`<button class="orgcard" data-act="openim"><i class="im" aria-hidden="true">IM</i><span class="on"><b>IM HYDRAULICS &amp; TOOLS</b><small>${imSso()==="admin"?"Admin":"Staf"} · Stok &amp; Invois</small></span>${imSso()==="admin"?`<span class="onb" data-onb="im" aria-label="Notifikasi baharu"></span>`:""}<span class="go" aria-hidden="true">›</span></button>`:""}</div>`;
   orgBadges();clearInterval(S._obT);S._obT=setInterval(()=>{if(document.querySelector("[data-onb]"))orgBadges();else clearInterval(S._obT)},60000);
 }
+/* IM: invois baharu oleh staf sejak admin buka loceng IM kali terakhir (guna sesi yang disimpan oleh laman IM) */
+let imsbN=null;
+async function imBadge(){const el=document.querySelector('[data-onb="im"]');if(!el||imSso()!=="admin")return;
+  try{const c=imsbN||(imsbN=window.supabase.createClient(IM_CFG.url,IM_CFG.key,{auth:{autoRefreshToken:false,detectSessionInUrl:false}}));
+    const{data}=await c.auth.getSession();const me=data&&data.session&&data.session.user&&data.session.user.id;if(!me)return;
+    let seen=null;try{seen=localStorage.getItem("im-nseen:"+me)}catch(e){}if(seen===null)return;
+    const since=Math.max(+seen||0,Date.now()-30*864e5);
+    const r=await c.from("invoices").select("id",{count:"exact",head:true}).neq("created_by",me).gt("created_at",new Date(since).toISOString());
+    if(r.error)return;const k=r.count||0;el.textContent=k?(k>99?"99+":String(k)):"";el.title=k?k+" invois baharu":""}catch(e){}}
 /* kiraan notifikasi belum dibaca bagi setiap syarikat (skrin Pilih Syarikat) */
-async function orgBadges(){if(!S.sb)return;const since=Date.now()-30*864e5,iso=new Date(since).toISOString();
+async function orgBadges(){if(!S.sb)return;imBadge();const since=Date.now()-30*864e5,iso=new Date(since).toISOString();
   for(const o of S.orgs){if(o.role==="driver")continue;const el=document.querySelector('[data-onb="'+o.id+'"]');if(!el)continue;
     try{const r=await S.sb.from("jobs").select("id,log:data->log").eq("org",o.id).gte("updated_at",iso);if(r.error)continue;
       let seen=0;try{seen=+localStorage.getItem("aqs-nseen:"+o.id+":"+(S.uid||""))||0}catch(e){}
