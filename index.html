@@ -861,7 +861,8 @@ function jobForm(){
     /* satu butang bagi setiap tindakan; jika lebih dari satu kenderaan, pilih kenderaan dalam tetingkap kecil */
     const slotBtn=(act,label,ks,cls)=>{if(!ks.length)return "";return ks.length===1?`<button class="btn ${cls||""}" data-act="${act}" data-id="${F.id}" data-s="${esc(ks[0])}">${label}</button>`:`<button class="btn ${cls||""}" data-act="slotpick" data-k="${act}" data-t="${esc(label)}" data-id="${F.id}" data-ss="${esc(JSON.stringify(ks))}">${label}</button>`};
     if(st==="confirmed"||st==="ongoing")acts+=slotBtn("dofill","Isi DO",doSlots(d).filter(k=>!isSigned(getDO(d,k))));
-    acts+=slotBtn("picprep","Pautan PIC",doSlots(d).filter(k=>picOpen(d,k)));
+    /* Pautan PIC hanya untuk lori sendiri; lori sewa guna Pautan DO Vendor */
+    if(d.fleet!=="vendor")acts+=slotBtn("picprep","Pautan PIC",doSlots(d).filter(k=>!isVSlot(k)&&picOpen(d,k)));
     const vsOpen=(st==="confirmed"||st==="ongoing")?vSlots(d).filter(k=>!isSigned(getDO(d,k))):[];
     const mainOpen=d.fleet==="vendor"&&(st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed");
     /* beberapa lori sewa: satu butang, pilih lori dan terus hantar ke WhatsApp pemandu */
