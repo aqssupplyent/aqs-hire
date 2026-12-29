@@ -572,12 +572,13 @@ Object.assign(EN,{"Simpan / Kongsi PDF":"Save / Share PDF","Cetak":"Print","PDF 
 Object.assign(EN,{"Pautan untuk lori sewa":"Link for rented lorry","(job":"(job","). Boleh diisi sekali; tamat bila DO dihantar atau selepas 7 hari.":"). Can be filled in once; expires when the DO is submitted or after 7 days."});
 EN_RX.push([/^Mulai Januari 2027: (\S+) \(bermula semula setiap bulan\)$/,"From January 2027: $1 (restarts every month)"]);
 Object.assign(EN,{"Kongsi ke WhatsApp":"Share to WhatsApp"});
+EN_RX.push([/^Guna no\. pelanggan \/ PIC: (.+)$/,"Use customer / PIC number: $1"]);
 Object.assign(EN,{"Hantar WhatsApp":"Send WhatsApp","Menyediakan…":"Preparing…","✓ Dihantar":"✓ Sent","Salin":"Copy","Gagal":"Failed","Tekan":"Tap","untuk setiap lori. Pautan terus dihantar ke nombor pemandu.":"for each lorry. The link goes straight to the driver's number."});
 Object.assign(EN,{"Perlu Tindakan": "Needs Action", "job selesai belum diinvois": "jobs done, not invoiced", "job belum ada pemandu": "jobs without a driver", "job berjalan, DO belum lengkap": "jobs in progress, DO incomplete", "job request baharu dari pemandu": "new job requests from drivers", "invois draf belum disahkan": "draft invoices not posted", "invois lewat tempoh": "overdue invoices", "dokumen kenderaan hampir / sudah tamat": "vehicle documents expiring / expired", "tuntutan menunggu kelulusan": "claims awaiting approval", "✅ Tiada tindakan tertunggak. Semua kerja terkini.": "✅ Nothing pending. All work is up to date.", "Jadual Hari Ini & Esok": "Today & Tomorrow Schedule", "Hari": "Day", "Masa": "Time", "Laluan": "Route", "Lori / Pemandu": "Lorry / Driver", "Hari ini": "Today", "Esok": "Tomorrow", "Tiada pemandu": "No driver", "Tiada job dijadualkan untuk hari ini atau esok.": "No jobs scheduled for today or tomorrow.", "Invois 6 Bulan": "Invoices, Last 6 Months", "Lihat jadual": "Show table", "Bulan": "Month", "Invois": "Invoices", "Kutipan": "Collected", "Job": "Jobs", "Penggunaan Lori Bulan Ini": "Lorry Usage This Month", "Tiada lori sendiri didaftarkan.": "No own lorries registered.", "berbanding": "vs"});
 EN_RX.push([/^(\d+)\/(\d+) hari · (\d+)%$/,"$1/$2 days · $3%"]);
 Object.assign(EN,{"Kos Kenderaan Bulan Ini": "Vehicle Costs This Month", "Kos Ikut Lori": "Costs by Lorry", "Lihat semua kos →": "See all costs →", "Belum ada kos kenderaan direkod bulan ini.": "No vehicle costs recorded this month yet.", "Jumlah": "Total", "Tanpa lori": "No lorry", "Memuatkan kos…": "Loading costs…"});
 Object.assign(EN,{"Kos am syarikat": "General company cost", "bukan untuk lori tertentu": "not for a specific lorry", "Sub / Vendor": "Sub / Vendor"});
-Object.assign(EN,{"Hantar Butiran ke Pelanggan": "Send Details to Customer", "Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.": "Check and edit the message if needed. The vendor name is not included, only the plate number, driver name and phone number.", "No. WhatsApp pelanggan": "Customer WhatsApp number", "0123456789 (kosongkan untuk pilih dalam WhatsApp)": "0123456789 (leave blank to choose in WhatsApp)", "Mesej": "Message", "Salin Mesej": "Copy Message", "Mesej disalin.": "Message copied."});
+Object.assign(EN,{"Hantar Butiran ke Pelanggan": "Send Details to Customer", "Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.": "Check and edit the message if needed. The vendor name is not included, only the plate number, driver name and phone number.", "No. WhatsApp penerima": "Recipient WhatsApp number", "0123456789 (kosongkan untuk pilih dalam WhatsApp)": "0123456789 (leave blank to choose in WhatsApp)", "Mesej": "Message", "Salin Mesej": "Copy Message", "Mesej disalin.": "Message copied."});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -943,8 +944,7 @@ function jobForm(){
     if(actInv.length)acts+=actInv.map(i=>`<button class="btn pri" data-act="open" data-v="invois" data-id="${i.id}">Lihat Invois ${esc(i.no||"Draf")}</button>`).join("");
     else if(["confirmed","ongoing","done"].includes(st))acts+=`<button class="btn ${st==="done"?"pri":""}" data-act="mkinv">Cipta Invois</button>`;
     if(st!=="cancelled"&&st!=="done")acts+=`<button class="btn warn" data-act="jobst" data-k="cancelled">Batal</button>`;
-    if(st!=="cancelled"&&!F.isNew&&d.fleet!=="vendor")acts+=`<button class="btn" data-act="jobwa">Kongsi ke WhatsApp</button>`;
-    if(st!=="cancelled"&&!F.isNew)acts+=`<button class="btn" data-act="custwa">Hantar Butiran ke Pelanggan</button>`;
+    if(st!=="cancelled"&&!F.isNew)acts+=`<button class="btn" data-act="custwa">Kongsi ke WhatsApp</button>`;
     /* satu butang bagi setiap tindakan; jika lebih dari satu kenderaan, pilih kenderaan dalam tetingkap kecil */
     const slotBtn=(act,label,ks,cls)=>{if(!ks.length)return "";return ks.length===1?`<button class="btn ${cls||""}" data-act="${act}" data-id="${F.id}" data-s="${esc(ks[0])}">${label}</button>`:`<button class="btn ${cls||""}" data-act="slotpick" data-k="${act}" data-t="${esc(label)}" data-id="${F.id}" data-ss="${esc(JSON.stringify(ks))}">${label}</button>`};
     if(st==="confirmed"||st==="ongoing")acts+=slotBtn("dofill","Isi DO",doSlots(d).filter(k=>!isSigned(getDO(d,k))));
@@ -1577,46 +1577,33 @@ ACT.lineveh=d=>{const L=form.data.lines,i=+d.i,l=L[i];if(!l)return;
   if(n(l.qty)>1)l.qty=n(l.qty)-1;L.splice(i+1,0,nl);form.dirty=true;render();
   const sel=document.querySelector(`[data-l="${i+1}"][data-lf="assetId"]`);if(sel){sel.focus();toast("Pilih lori / aset untuk kenderaan kedua")}};
 /* kongsi butiran job ke kumpulan WhatsApp (pengguna pilih kumpulan dalam WhatsApp) */
-function jobWaText(j){const E=LANG==="en",T=(m,e)=>E?e:m,U=x=>String(x||"").trim();
-  const veh=[];
-  if(j.fleet==="vendor"){(j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate)).forEach(l=>veh.push(normPlate(l.vPlate)+(l.vDriver?" · "+String(l.vDriver).toUpperCase():"")+(l.vName?" ("+String(l.vName).toUpperCase()+")":"")));if(!veh.length&&j.vendorPlate)veh.push(normPlate(j.vendorPlate)+(j.vendorDriver?" · "+j.vendorDriver:""))}
-  else{jobDrvIds(j).forEach(id=>{const d=drivers().find(x=>x.id===id);if(d)veh.push((d.plate?normPlate(d.plate)+" · ":"")+d.name)});
-    (j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate)).forEach(l=>veh.push(normPlate(l.vPlate)+(l.vDriver?" · "+String(l.vDriver).toUpperCase():"")+" ("+T("lori sewa","rented lorry")+")"))}
-  const cust=j.customerId?custName(j.customerId):U(j.customerName);
-  const L=[];const add=(k,v)=>{if(U(v))L.push(k+" : "+U(v))};
-  add(T("No. Job","Job No."),j.no);if(j.reqNo)add("Job Request",j.reqNo);
-  add(T("Pelanggan","Customer"),cust);add(T("Projek / Tapak","Project / Site"),j.site);add("PO",j.po);
-  add(T("Tarikh","Date"),dayDate(j.startDate)+(j.endDate&&j.endDate!==j.startDate?" – "+dmy(j.endDate):"")+(j.time?" · "+j.time:""));
-  add(T("Muatan","Load"),j.load);add("Pickup",j.pickup);add("Drop-off",j.dropoff);add(T("PIC Tapak","Site PIC"),j.supervisor);
-  const st={draft:T("Draf","Draft"),confirmed:T("Disahkan","Confirmed"),ongoing:T("Sedang Berjalan","In Progress"),done:T("Selesai","Done")}[j.status]||"";
-  return "✅ *"+T("JOB TELAH MASUK SISTEM","JOB RECORDED IN SYSTEM")+"*"+(st?" ("+st+")":"")+"\n\n"+L.join("\n")+(veh.length?"\n\n🚚 "+T("Kenderaan","Vehicle")+" :\n"+veh.map(v=>"• "+v).join("\n"):"")+"\n\n— "+orgLabel()}
-ACT.jobwa=()=>{if(!form||form.kind!=="job")return;if(form.dirty){toast("Simpan rekod kerja dahulu.");return}
-  const txt=jobWaText(Object.assign({},form.data));window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank","noopener")};
-/* butiran job untuk pelanggan: lori, pemandu, no. telefon (tanpa nama vendor) */
+/* kongsi butiran job ke WhatsApp (pelanggan / group): lori, pemandu, no. telefon; tanpa nama vendor */
 function custWaText(j){const E=LANG==="en",T=(m,e)=>E?e:m,U=x=>String(x||"").trim(),ph=x=>{const d=String(x||"").replace(/\D/g,"");return d?(d.length>=10?d.replace(/^(\d{3})(\d+)$/,"$1-$2"):d):""};
   const veh=[];
   (j.lines||[]).filter(l=>l&&l.assetId==="VENDOR"&&normPlate(l.vPlate)).forEach(l=>veh.push([normPlate(l.vPlate),String(l.vDriver||"").toUpperCase(),ph(l.vPhone)]));
   if(j.fleet==="vendor"&&!veh.length&&j.vendorPlate)veh.push([normPlate(j.vendorPlate),String(j.vendorDriver||"").toUpperCase(),ph(j.vendorPhone)]);
   if(j.fleet!=="vendor")jobDrvIds(j).forEach(id=>{const d=drivers().find(x=>x.id===id);if(d)veh.unshift([d.plate?normPlate(d.plate):"",String(d.name||"").toUpperCase(),ph(d.phone)])});
   const L=[];const add=(k,v)=>{if(U(v))L.push(k+" : "+U(v))};
-  add(T("No. Job","Job No."),j.no);if(j.reqNo)add(T("Rujukan anda","Your reference"),j.reqNo);if(j.po)add("PO",j.po);
+  const cust=j.customerId?custName(j.customerId):U(j.customerName);
+  add(T("No. Job","Job No."),j.no);if(j.reqNo)add("Job Request",j.reqNo);add(T("Pelanggan","Customer"),cust==="—"?"":cust);add(T("Projek / Tapak","Project / Site"),j.site);add("PO",j.po);
   add(T("Tarikh","Date"),dayDate(j.startDate)+(j.endDate&&j.endDate!==j.startDate?" – "+dmy(j.endDate):"")+(j.time?" · "+j.time:""));
-  add("Pickup",j.pickup);add("Drop-off",j.dropoff||j.site);add(T("Muatan","Load"),j.load);
+  add(T("Muatan","Load"),j.load);add("Pickup",j.pickup);add("Drop-off",j.dropoff);add(T("PIC Tapak","Site PIC"),j.supervisor);
   const vs=veh.map((v,i)=>(veh.length>1?(i+1)+". ":"• ")+[v[0],v[1]].filter(Boolean).join(" — ")+(v[2]?"\n   📞 "+v[2]:"")).join("\n");
-  return T("Salam / Hi,\nBerikut butiran job yang telah disahkan:","Hi,\nPlease find the confirmed job details below:")+"\n\n"+L.join("\n")+
+  const st={draft:T("Draf","Draft"),confirmed:T("Disahkan","Confirmed"),ongoing:T("Sedang Berjalan","In Progress"),done:T("Selesai","Done")}[j.status]||"";
+  return "✅ *"+T("BUTIRAN JOB","JOB DETAILS")+"*"+(st?" ("+st+")":"")+"\n\n"+L.join("\n")+
     (vs?"\n\n🚚 *"+T("Lori & Pemandu","Lorry & Driver")+"*"+(veh.length>1?" ("+veh.length+")":"")+"\n"+vs:"")+
-    "\n\n"+T("Terima kasih.","Thank you.")+"\n— "+orgLabel()}
+    "\n\n— "+orgLabel()}
 ACT.custwa=()=>{if(!form||form.kind!=="job")return;if(form.dirty){toast("Simpan rekod kerja dahulu.");return}
   const j=Object.assign({},form.data),c=j.customerId?byId("customers",j.customerId):null;
   const sup=(String(j.supervisor||"").match(/(?:\+?6)?0\d[\d\s-]{7,}/)||[""])[0];
   const tel=String((c&&c.phone)||sup||"").replace(/\D/g,"");
-  modal("Hantar Butiran ke Pelanggan",`<p class="hint" style="margin-top:0">Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.</p>
-   <div class="fld"><label for="cw-tel">No. WhatsApp pelanggan</label><input id="cw-tel" inputmode="tel" placeholder="0123456789 (kosongkan untuk pilih dalam WhatsApp)" value="${esc(tel)}"></div>
+  modal("Kongsi ke WhatsApp",`<p class="hint" style="margin-top:0">Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.</p>
+   <div class="fld"><label for="cw-tel">No. WhatsApp penerima</label><input id="cw-tel" inputmode="tel" placeholder="0123456789 (kosongkan untuk pilih dalam WhatsApp)" value="">${tel.length>=9?`<button type="button" class="btn" id="cw-use" style="margin-top:6px;font-size:13px;padding:4px 10px">Guna no. pelanggan / PIC: ${esc(tel)}</button>`:""}</div>
    <div class="fld"><label for="cw-msg">Mesej</label><textarea id="cw-msg" rows="14" style="font-family:inherit">${esc(custWaText(j))}</textarea></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="cw-copy">Salin Mesej</button><a class="btn pri" id="cw-wa" style="text-decoration:none" target="_blank" rel="noopener" href="#">Hantar WhatsApp</a></div>`,"Tutup",async()=>true);$("#m-cancel").style.display="none";
   const upd=()=>{let p=$("#cw-tel").value.replace(/\D/g,"").replace(/^0/,"60");$("#cw-wa").href="https://wa.me/"+(p.length>=10?p:"")+"?text="+encodeURIComponent($("#cw-msg").value)};
-  upd();$("#cw-tel").oninput=upd;$("#cw-msg").oninput=upd;
-  $("#cw-wa").addEventListener("click",()=>{upd();try{if(form&&form.id){const e=logEntry("Butiran job dihantar ke pelanggan (WhatsApp)"),lg=(form.data.log||[]).concat([e]);form.data.log=lg;S.db.collection("jobs").doc(form.id).update({log:lg}).catch(()=>{})}}catch(e){}});
+  upd();$("#cw-tel").oninput=upd;const ub=$("#cw-use");if(ub)ub.onclick=()=>{$("#cw-tel").value=tel;upd()};$("#cw-msg").oninput=upd;
+  $("#cw-wa").addEventListener("click",()=>{upd();try{if(form&&form.id){const e=logEntry("Butiran job dikongsi ke WhatsApp"),lg=(form.data.log||[]).concat([e]);form.data.log=lg;S.db.collection("jobs").doc(form.id).update({log:lg}).catch(()=>{})}}catch(e){}});
   $("#cw-copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#cw-msg").value);toast("Mesej disalin.")}catch(e){$("#cw-msg").select();document.execCommand("copy");toast("Mesej disalin.")}}};
 ACT.descadd=d=>{const l=form.data.lines[+d.i];const cur=String(l.desc||"");if(cur.split("\n").some(x=>x.trim().toLowerCase()===d.t))return;l.desc=cur?cur+"\n"+d.t:d.t;form.dirty=true;render()};
 ACT.descreset=d=>{const l=form.data.lines[+d.i];l.desc=buildDesc(byId("assets",l.assetId),lineContext(),l.desc);form.dirty=true;render()};
