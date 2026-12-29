@@ -3062,26 +3062,51 @@ const TABLES={customers:1,assets:1,jobs:1,invoices:1,config:1};
 function mapErr(e){const c=e&&(e.code||"");if(c==="42501"||/row-level security|permission/i.test(e&&e.message||""))return{code:"invalid_argument",message:e.message};return{code:"unavailable",message:e&&e.message}}
 function makeDB(sb){
   const scope=q=>S.org?q.eq("org",S.org):q;
-  const loaders={};const refresh=t=>(loaders[t]||new Set()).forEach(f=>f());
+  const loaders={};const refresh=(t,del)=>(loaders[t]||new Set()).forEach(f=>f(del));
   function docRef(table,id){
     if(!TABLES[table])throw new TypeError("unknown table "+table);
     return{id,path:table+"/"+id,
       async set(data){const row={id,data,updated_by:S.userName||null,updated_at:new Date().toISOString()};if(S.org)row.org=S.org;const{error}=await sb.from(table).upsert(row,{onConflict:S.org?"org,id":"id"});if(error)throw mapErr(error);refresh(table)},
       async update(patch){const{data:row,error:e1}=await scope(sb.from(table).select("data").eq("id",id)).maybeSingle();if(e1)throw mapErr(e1);if(!row)throw{code:"invalid_argument",message:"not found"};const{error}=await scope(sb.from(table).update({data:Object.assign({},row.data,patch),updated_by:S.userName||null,updated_at:new Date().toISOString()}).eq("id",id));if(error)throw mapErr(error);refresh(table)},
-      async delete(){const{error}=await scope(sb.from(table).delete().eq("id",id));if(error)throw mapErr(error);refresh(table)},
+      async delete(){const{error}=await scope(sb.from(table).delete().eq("id",id));if(error)throw mapErr(error);refresh(table,id)},
       onSnapshot(next,err){return watch(table,rows=>{const r=rows.find(x=>x.id===id);next({id,exists:!!r,data:()=>r?r.data:undefined,metadata:{fromCache:false,hasPendingWrites:false}})},err,id)}};
   }
   async function fetchAll(table,id){
     let out=[],from=0;for(;;){let q=scope(sb.from(table).select("id,data")).range(from,from+999);if(id)q=q.eq("id",id);const{data,error}=await q;if(error)throw mapErr(error);out=out.concat(data);if(data.length<1000)break;from+=1000}return out;
   }
+  /* muat penuh sekali, kemudian hanya rekod yang berubah (lebih laju: job dengan tandatangan DO tidak dimuat semula setiap kali) */
+  async function fetchSince(table,iso){let out=[],from=0;for(;;){const{data,error}=await scope(sb.from(table).select("id,data,updated_at")).gte("updated_at",iso).range(from,from+999);if(error)throw mapErr(error);out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
+  async function fetchIds(table){let out=[],from=0;for(;;){const{data,error}=await scope(sb.from(table).select("id")).range(from,from+999);if(error)throw mapErr(error);out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
   function watch(table,cb,err,id){
-    let t=null,alive=true;
-    const load=async()=>{try{const rows=await fetchAll(table,id);if(alive)cb(rows)}catch(e){if(alive&&err)err(e)}};
-    load();(loaders[table]=loaders[table]||new Set()).add(load);
-    const ch=sb.channel("rt-"+table+(id?"-"+id:"")+"-"+Math.random().toString(36).slice(2)).on("postgres_changes",Object.assign({event:"*",schema:"public",table},S.org?{filter:"org=eq."+S.org}:{}),()=>{clearTimeout(t);t=setTimeout(load,250)}).subscribe();
-    const iv=setInterval(()=>{if(document.visibilityState==="visible")load()},60000);
-    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")load()});
-    return()=>{alive=false;loaders[table].delete(load);clearInterval(iv);sb.removeChannel(ch)};
+    let t=null,alive=true,busy=null,again=false;
+    if(id){
+      const load=async()=>{try{const rows=await fetchAll(table,id);if(alive)cb(rows)}catch(e){if(alive&&err)err(e)}};
+      load();(loaders[table]=loaders[table]||new Set()).add(load);
+      const ch=sb.channel("rt-"+table+"-"+id+"-"+Math.random().toString(36).slice(2)).on("postgres_changes",Object.assign({event:"*",schema:"public",table},S.org?{filter:"org=eq."+S.org}:{}),()=>{clearTimeout(t);t=setTimeout(load,250)}).subscribe();
+      const iv=setInterval(()=>{if(document.visibilityState==="visible")load()},60000);
+      const vis=()=>{if(document.visibilityState==="visible")load()};document.addEventListener("visibilitychange",vis);
+      return()=>{alive=false;loaders[table].delete(load);clearInterval(iv);document.removeEventListener("visibilitychange",vis);sb.removeChannel(ch)};
+    }
+    const M=new Map();let maxT=0,fullAt=0,idsAt=0;
+    const emit=()=>{if(alive)cb([...M.values()])};
+    const sync=async(mode)=>{
+      if(busy){again=true;return busy}
+      busy=(async()=>{try{
+        const now=Date.now();
+        if(mode==="full"||!fullAt||now-fullAt>5*60000){const rows=await fetchAll(table);M.clear();rows.forEach(r=>M.set(r.id,r));fullAt=now;idsAt=now;maxT=now}
+        else{/* tetingkap 15 minit menampung jam peranti yang tidak tepat */
+          const rows=await fetchSince(table,new Date(Math.min(maxT,now)-15*60000).toISOString());rows.forEach(r=>M.set(r.id,{id:r.id,data:r.data}));maxT=now;
+          if(mode==="tick"&&now-idsAt>55000){const ids=new Set((await fetchIds(table)).map(r=>r.id));[...M.keys()].forEach(k=>{if(!ids.has(k))M.delete(k)});idsAt=now}}
+        emit()}catch(e){if(alive&&err)err(e)}finally{busy=null;if(again){again=false;sync("delta")}}})();
+      return busy};
+    const load=del=>{if(del&&M.has(del)){M.delete(del);emit()}return sync("delta")};
+    sync("full");(loaders[table]=loaders[table]||new Set()).add(load);
+    const ch=sb.channel("rt-"+table+"-"+Math.random().toString(36).slice(2)).on("postgres_changes",Object.assign({event:"*",schema:"public",table},S.org?{filter:"org=eq."+S.org}:{}),pl=>{
+      if(pl&&pl.eventType==="DELETE"&&pl.old&&pl.old.id&&M.has(pl.old.id)){M.delete(pl.old.id);emit();return}
+      clearTimeout(t);t=setTimeout(load,250)}).subscribe();
+    const iv=setInterval(()=>{if(document.visibilityState==="visible")sync("tick")},60000);
+    const vis=()=>{if(document.visibilityState==="visible")sync("tick")};document.addEventListener("visibilitychange",vis);
+    return()=>{alive=false;loaders[table].delete(load);clearInterval(iv);document.removeEventListener("visibilitychange",vis);sb.removeChannel(ch)};
   }
   return{
     collection:c=>({path:c,doc:id=>docRef(c,id||(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))),
