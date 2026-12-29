@@ -244,6 +244,7 @@ select option{background:var(--surface);color:var(--ink)}
 .orgcard .on{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .orgcard .on b{font-family:var(--f-display);font-size:20px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 .orgcard .on small{font-size:13px;color:var(--muted)}
+.vlrows{display:flex;flex-direction:column;gap:8px}.vlrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}.vlrow small{display:block;color:var(--muted);font-size:12px}
 .orgcard .go{flex:none;font-size:26px;color:var(--muted);line-height:1}.orgcard .onb{flex:none;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#e5484d;color:#fff;font:700 13px/24px system-ui,sans-serif;text-align:center;margin-right:4px}.orgcard .onb:empty{display:none}
 .drvpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .drvpick .btn{padding:18px;text-align:left;display:flex;flex-direction:column;gap:2px;font-size:20px;white-space:normal;overflow-wrap:anywhere}
@@ -548,6 +549,7 @@ Object.assign(EN,{"Simpan / Kongsi PDF":"Save / Share PDF","Cetak":"Print","PDF 
 Object.assign(EN,{"Pautan untuk lori sewa":"Link for rented lorry","(job":"(job","). Boleh diisi sekali; tamat bila DO dihantar atau selepas 7 hari.":"). Can be filled in once; expires when the DO is submitted or after 7 days."});
 EN_RX.push([/^Mulai Januari 2027: (\S+) \(bermula semula setiap bulan\)$/,"From January 2027: $1 (restarts every month)"]);
 Object.assign(EN,{"Kongsi ke WhatsApp":"Share to WhatsApp"});
+Object.assign(EN,{"Hantar WhatsApp":"Send WhatsApp","Menyediakan…":"Preparing…","✓ Dihantar":"✓ Sent","Salin":"Copy","Gagal":"Failed","Tekan":"Tap","untuk setiap lori. Pautan terus dihantar ke nombor pemandu.":"for each lorry. The link goes straight to the driver's number."});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -861,9 +863,11 @@ function jobForm(){
     if(st==="confirmed"||st==="ongoing")acts+=slotBtn("dofill","Isi DO",doSlots(d).filter(k=>!isSigned(getDO(d,k))));
     acts+=slotBtn("picprep","Pautan PIC",doSlots(d).filter(k=>picOpen(d,k)));
     const vsOpen=(st==="confirmed"||st==="ongoing")?vSlots(d).filter(k=>!isSigned(getDO(d,k))):[];
-    if(d.fleet==="vendor"&&(st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed"))acts+=`<button class="btn pri" data-act="vendorlink" data-id="${F.id}">Pautan DO Vendor${vSlots(d).length?" ("+esc(normPlate(d.vendorPlate))+")":""}</button>`;
-    if(d.fleet==="vendor")acts+=vsOpen.map(k=>`<button class="btn pri" data-act="vslink" data-id="${F.id}" data-s="${esc(k)}">Pautan DO Vendor (${esc(String(k).slice(2))})</button>`).join("");
-    else acts+=slotBtn("vslink","Pautan DO Vendor",vsOpen,"pri");
+    const mainOpen=d.fleet==="vendor"&&(st==="confirmed"||st==="ongoing")&&!(d.do&&d.do.status==="signed");
+    /* beberapa lori sewa: satu butang, pilih lori dan terus hantar ke WhatsApp pemandu */
+    if(vsOpen.length+(mainOpen?1:0)>1)acts+=`<button class="btn pri" data-act="vlinks" data-id="${F.id}">Pautan DO Vendor (${vsOpen.length+(mainOpen?1:0)})</button>`;
+    else if(mainOpen)acts+=`<button class="btn pri" data-act="vendorlink" data-id="${F.id}">Pautan DO Vendor</button>`;
+    else if(vsOpen.length)acts+=`<button class="btn pri" data-act="vslink" data-id="${F.id}" data-s="${esc(vsOpen[0])}">Pautan DO Vendor (${esc(String(vsOpen[0]).slice(2))})</button>`;
     allDOs(d).forEach(({k,D})=>{acts+=`<button class="btn" data-act="doprint" data-id="${F.id}" data-s="${esc(k)}">Cetak DO ${esc(D.no)}</button>${canEditDO()?`<button class="btn" data-act="doedit" data-id="${F.id}" data-s="${esc(k)}">Pinda DO ${multiDO(d)?esc(D.no):""}</button>`:""}`});
     if(st==="cancelled"||st==="done")acts+=`<button class="btn" data-act="jobst" data-k="draft">Tetap Semula ke Draf</button>`;
     if(moveTargets().length&&(!S.me||S.me.role==="admin"))acts+=`<button class="btn" data-act="jobmove">Pindah ke Syarikat Lain</button>`;
@@ -2508,6 +2512,28 @@ ACT.vslink=async d=>{
    <input id="vl-link" readonly value="${esc(link)}" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--sunk);font-size:13px">
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" type="button" id="vl-copy">Salin Pautan</button><a class="btn pri" style="text-decoration:none" href="https://wa.me/${phone.length>=10?phone:""}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Hantar Melalui WhatsApp</a></div>`,"Tutup",async()=>{});
   const cb=$("#vl-copy");if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Pautan disalin")}catch(e){const i=$("#vl-link");i.select();toast("Tekan lama untuk salin")}};
+};
+/* senarai lori sewa dalam satu job: setiap lori ada butang Hantar WhatsApp terus ke nombor pemandu */
+ACT.vlinks=async d=>{
+  if(form&&form.dirty){toast("Simpan rekod kerja dahulu.");return}
+  const j=byId("jobs",d.id);if(!j||!S.sb)return;const st=j.status;
+  const rows=[];
+  if(j.fleet==="vendor"&&!isSigned(j.do)){const l0=(j.lines||[]).find(l=>isVLine(l)&&normPlate(l.vPlate))||{};rows.push({k:"",plate:normPlate(j.vendorPlate||l0.vPlate),drv:String(j.vendorDriver||l0.vDriver||"").toUpperCase(),tel:String(j.vendorPhone||l0.vPhone||"")})}
+  vSlots(j).filter(k=>!isSigned(getDO(j,k))).forEach(k=>{const l=vLineOf(j,k);rows.push({k,plate:String(k).slice(2),drv:String(l.vDriver||"").toUpperCase(),tel:String(l.vPhone||"")})});
+  if(!rows.length)return;
+  modal("Pautan DO Vendor",`<p style="margin:0 0 10px">Tekan <b>Hantar WhatsApp</b> untuk setiap lori. Pautan terus dihantar ke nombor pemandu.</p>
+   <div class="vlrows">${rows.map((r,i)=>`<div class="vlrow"><div><b>${esc(r.plate||"—")}</b><small>${esc(r.drv||"—")}${r.tel?" · "+esc(r.tel):""}</small></div><span style="display:flex;gap:6px;flex:none"><button class="btn sm" type="button" data-vlc="${i}" disabled>Salin</button><a class="btn pri sm" data-vlw="${i}" aria-disabled="true" style="text-decoration:none;pointer-events:none;opacity:.5" target="_blank" rel="noopener">Menyediakan…</a></span></div>`).join("")}</div>`,"Tutup",async()=>{});
+  const now=new Date().toISOString();
+  for(let i=0;i<rows.length;i++){const r=rows[i];let token="";
+    try{let q=S.sb.from("do_links").select("token").eq("org",S.org||"aqs").eq("job_id",j.id).is("used_at",null).is("job_ids",null).gt("expires_at",now).limit(1);q=r.k?q.eq("slot",r.k):q.is("slot",null);const x=await q;if(!x.error&&x.data&&x.data[0])token=x.data[0].token}catch(e){}
+    if(!token){token=randToken();const row={token,org:S.org||"aqs",job_id:j.id,created_by:S.userName||null,expires_at:new Date(Date.now()+7*864e5).toISOString()};if(r.k)row.slot=r.k;
+      const{error}=await S.sb.from("do_links").insert(row);if(error){const a=document.querySelector(`[data-vlw="${i}"]`);if(a)a.textContent="Gagal";toast("Pautan tidak dapat dicipta. Pastikan SQL 018 sudah dijalankan.");continue}}
+    const link=shareBase()+"?do="+token,phone=r.tel.replace(/\D/g,"").replace(/^0/,"60");
+    const msg=`Salam${r.drv?" "+r.drv:""}.\n\n${j.no||"Job"} · ${dmy(j.startDate)}${j.time?" "+j.time:""}\n   Lori: ${r.plate||"-"}\n   Pickup: ${j.pickup||"-"}\n   Dropoff: ${j.dropoff||"-"}\n\nBila kerja siap, buka pautan ini, isi DO dan dapatkan tandatangan PIC tapak:\n${link}\n\n— ${orgLabel()}`;
+    const a=document.querySelector(`[data-vlw="${i}"]`),c=document.querySelector(`[data-vlc="${i}"]`);if(!a)return;
+    a.href="https://wa.me/"+(phone.length>=10?phone:"")+"?text="+encodeURIComponent(msg);a.textContent="Hantar WhatsApp";a.style.pointerEvents="";a.style.opacity="";a.removeAttribute("aria-disabled");
+    a.onclick=()=>{a.textContent="✓ Dihantar";a.classList.remove("pri");const J=byId("jobs",j.id)||j;try{S.db.collection("jobs").doc(j.id).update({log:(J.log||[]).concat(logEntry("Pautan DO dihantar kepada pemandu lori sewa "+r.plate+(r.drv?" ("+r.drv+")":"")))})}catch(e){}};
+    if(c){c.disabled=false;c.onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Pautan disalin")}catch(e){prompt("Salin pautan:",link)}}}}
 };
 const ORG_PAGES={ak12:"ak12.html"};
 const shareBase=()=>location.origin+location.pathname.replace(/[^/]*$/,"")+(ORG_PAGES[S.org]||"");
