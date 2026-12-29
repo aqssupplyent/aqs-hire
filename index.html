@@ -1779,7 +1779,7 @@ ACT.orgadd=()=>modal("Tambah Syarikat",`<div class="fld"><label for="o-name">Nam
   if(!/^[a-z0-9][a-z0-9-]{1,30}$/.test(id)){toast("Kod ringkas tidak sah. Contoh: imh");return false}
   const{error}=await S.sb.rpc("create_org",{p_id:id,p_name:name});
   if(error){toast(/duplicate|unique/i.test(error.message||"")?"Kod itu sudah digunakan.":"Gagal menambah syarikat. Pastikan SQL 003 sudah dijalankan.");return false}
-  writeOrg(id);toast(name+" ditambah");setTimeout(()=>location.reload(),600)});
+  toast(name+" ditambah");setTimeout(()=>openOrg(id),600)});
 ACT.setpw=d=>{
   modal("Tetapkan Kata Laluan",`<p style="margin:0 0 8px">Akaun <b>${esc(d.email)}</b>${d.name?" ("+esc(d.name)+")":""}. Kata laluan lama tidak lagi boleh digunakan.</p>
    <div class="fld"><label for="pw-1">Kata Laluan Baharu</label><input id="pw-1" type="password" autocomplete="new-password" minlength="8" placeholder="Sekurang-kurangnya 8 aksara"></div>
@@ -2288,7 +2288,7 @@ ACT.jobmove=()=>{if(!form||form.kind!=="job")return;if(form.dirty){toast("Simpan
    <ul class="mvlist"><li>No. DO dan no. invois diberi nombor baharu ikut siri syarikat itu.</li><li>Kepala surat invois dan DO ikut syarikat itu.</li><li>Tandatangan PIC dan pemandu, bayaran dan sejarah dikekalkan.</li><li>Pelanggan disalin jika belum ada di syarikat itu.</li><li>Rekod di ${esc(S.orgName||"syarikat ini")} akan dibuang.</li></ul>`,"Pindah",async()=>{
     const to=$("#mv-org").value;const ok=await moveJob(form.id,to);if(!ok)return false;
     const tn=(T.find(o=>o.id===to)||{}).name||to;form=null;go("kerja");
-    setTimeout(()=>modal("Job Dipindahkan",`<p>${esc(ok.msg)}</p><p style="color:var(--muted)">Tukar syarikat untuk melihatnya di ${esc(tn)}.</p>`,"Buka "+tn,async()=>{writeOrg(to);location.reload()}),60)})};
+    setTimeout(()=>modal("Job Dipindahkan",`<p>${esc(ok.msg)}</p><p style="color:var(--muted)">Tukar syarikat untuk melihatnya di ${esc(tn)}.</p>`,"Buka "+tn,async()=>{openOrg(to,"#kerja");return false}),60)})};
 async function moveJob(jobId,to){
   const sb=S.sb,from=S.org;const job=byId("jobs",jobId);if(!job)return false;
   const get=async(t,extra)=>{let q=sb.from(t).select("id,data").eq("org",to);if(extra)q=extra(q);const r=await q;if(r.error)throw r.error;return(r.data||[]).map(x=>Object.assign({},x.data,{id:x.id}))};
@@ -3153,8 +3153,12 @@ function loginView(mode,msg){try{markBoot()}catch(e){}
 function readOrg(){try{if(/[?&]pilih\b/.test(location.search)){localStorage.removeItem("aqs-org");history.replaceState(null,"",location.pathname+location.hash)}
   let nt="";try{nt=(performance.getEntriesByType("navigation")[0]||{}).type||""}catch(e){}
   /* telefon, tablet atau komputer: apa-apa bukaan baharu (bukan "muat semula") dikira buka semula aplikasi, termasuk tab yang dipulihkan oleh pelayar */
-  const fresh=!sessionStorage.getItem("aqs-sess")||(nt&&nt!=="reload");sessionStorage.setItem("aqs-sess","1");const deep=/^#[a-z]/i.test(location.hash||"")||/[?&](do|pic|vjob)=/.test(location.search);
+  const keep=sessionStorage.getItem("aqs-keep");sessionStorage.removeItem("aqs-keep");if(/[?&]r=\d+/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
+  const fresh=!keep&&(!sessionStorage.getItem("aqs-sess")||(nt&&nt!=="reload"));sessionStorage.setItem("aqs-sess","1");const deep=/^#[a-z]/i.test(location.hash||"")||/[?&](do|pic|vjob)=/.test(location.search);
   if(fresh&&!deep)return"";return localStorage.getItem("aqs-org")||""}catch(e){return""}}
+/* buka syarikat lain dengan pasti (iPad/iPhone kadang-kadang abaikan location.reload dalam aplikasi skrin utama) */
+function openOrg(id,hash){writeOrg(id);try{sessionStorage.setItem("aqs-keep","1")}catch(e){}
+  try{location.replace(location.pathname+"?r="+Date.now()+(hash||location.hash||""))}catch(e){}setTimeout(()=>{try{sessionStorage.setItem("aqs-keep","1")}catch(e){}location.reload()},700)}
 function writeOrg(v){try{sessionStorage.setItem("aqs-sess","1");v?localStorage.setItem("aqs-org",v):localStorage.removeItem("aqs-org")}catch(e){}}
 function orgPicker(){
   $("#cp").innerHTML=`<div class="crumb"><span>Pilih Syarikat</span></div>`;$("#nav").innerHTML="";
