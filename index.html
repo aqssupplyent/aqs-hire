@@ -3115,8 +3115,11 @@ function loginView(mode,msg){try{markBoot()}catch(e){}
     b.disabled=false};
   const first=f.querySelector("input");first&&first.focus();
 }
-function readOrg(){try{if(/[?&]pilih\b/.test(location.search)){localStorage.removeItem("aqs-org");history.replaceState(null,"",location.pathname+location.hash)}return localStorage.getItem("aqs-org")||""}catch(e){return""}}
-function writeOrg(v){try{v?localStorage.setItem("aqs-org",v):localStorage.removeItem("aqs-org")}catch(e){}}
+/* aplikasi dibuka semula (bukan muat semula / pautan terus): tunjuk Pilih Syarikat; syarikat dikekalkan dalam sesi yang sama */
+function readOrg(){try{if(/[?&]pilih\b/.test(location.search)){localStorage.removeItem("aqs-org");history.replaceState(null,"",location.pathname+location.hash)}
+  const fresh=!sessionStorage.getItem("aqs-sess");sessionStorage.setItem("aqs-sess","1");const deep=/^#[a-z]/i.test(location.hash||"")||/[?&](do|pic|vjob)=/.test(location.search);
+  if(fresh&&!deep)return"";return localStorage.getItem("aqs-org")||""}catch(e){return""}}
+function writeOrg(v){try{sessionStorage.setItem("aqs-sess","1");v?localStorage.setItem("aqs-org",v):localStorage.removeItem("aqs-org")}catch(e){}}
 function orgPicker(){
   $("#cp").innerHTML=`<div class="crumb"><span>Pilih Syarikat</span></div>`;$("#nav").innerHTML="";
   $("#main").innerHTML=`<p style="color:var(--muted);margin:0 0 12px">Akaun ${esc(S.userName)} ialah ahli beberapa syarikat. Pilih syarikat untuk dibuka.</p><div class="orgpick">${S.orgs.map(o=>`<button class="orgcard" data-act="pickorg" data-id="${esc(o.id)}"><i class="${o.id==="aqs"?"":"navy"}" aria-hidden="true">${esc(orgInitials(o.name))}</i><span class="on"><b>${esc(o.name)}</b><small>${o.role==="driver"?"Pemandu":o.role==="staff"?"Staf":"Admin"}</small></span>${o.role==="driver"?"":`<span class="onb" data-onb="${esc(o.id)}" aria-label="Notifikasi baharu"></span>`}<span class="go" aria-hidden="true">›</span></button>`).join("")}${imOk()?`<button class="orgcard" data-act="openim"><i class="im" aria-hidden="true">IM</i><span class="on"><b>IM HYDRAULICS &amp; TOOLS</b><small>${imSso()==="admin"?"Admin":"Staf"} · Stok &amp; Invois</small></span>${imSso()==="admin"?`<span class="onb" data-onb="im" aria-label="Notifikasi baharu"></span>`:""}<span class="go" aria-hidden="true">›</span></button>`:""}</div>`;
