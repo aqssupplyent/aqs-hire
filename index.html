@@ -119,6 +119,13 @@ tfoot td{font-weight:600;background:var(--sunk)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;text-align:left}
 .kpi:hover{border-color:var(--primary)}
+.dpiebox{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.dpie{width:170px;height:170px;flex:none}.dpie circle:hover{stroke-width:30}
+.dpt{font-size:11px;fill:var(--muted)}.dpv{font-size:17px;font-weight:700;fill:currentColor;font-family:var(--f-display)}
+.dleg{list-style:none;margin:0;padding:0;flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}.dleg li{display:grid;grid-template-columns:12px 1fr auto 38px;gap:8px;align-items:center;font-size:13px}
+.dleg i{width:12px;height:12px;border-radius:3px}.dleg b{font-variant-numeric:tabular-nums}.dleg small{color:var(--muted);text-align:right}
+:root{--pie-1:#257de0;--pie-2:#f47230;--pie-3:#00b894;--pie-4:#f2a600;--pie-5:#ee7fac;--pie-6:#008a17;--pie-o:#9aa0a6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pie-1:#338ced;--pie-2:#e76624;--pie-3:#00a888;--pie-4:#d28e05;--pie-5:#e24d8b;--pie-6:#0aac23;--pie-o:#7d838a}}
+:root[data-theme="dark"]{--pie-1:#338ced;--pie-2:#e76624;--pie-3:#00a888;--pie-4:#d28e05;--pie-5:#e24d8b;--pie-6:#0aac23;--pie-o:#7d838a}
 .dsec{margin-bottom:18px}.dsub{font-family:var(--f-body,inherit);font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}
 .dacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .dact{display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--r);padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
@@ -568,6 +575,7 @@ Object.assign(EN,{"Kongsi ke WhatsApp":"Share to WhatsApp"});
 Object.assign(EN,{"Hantar WhatsApp":"Send WhatsApp","Menyediakan…":"Preparing…","✓ Dihantar":"✓ Sent","Salin":"Copy","Gagal":"Failed","Tekan":"Tap","untuk setiap lori. Pautan terus dihantar ke nombor pemandu.":"for each lorry. The link goes straight to the driver's number."});
 Object.assign(EN,{"Perlu Tindakan": "Needs Action", "job selesai belum diinvois": "jobs done, not invoiced", "job belum ada pemandu": "jobs without a driver", "job berjalan, DO belum lengkap": "jobs in progress, DO incomplete", "job request baharu dari pemandu": "new job requests from drivers", "invois draf belum disahkan": "draft invoices not posted", "invois lewat tempoh": "overdue invoices", "dokumen kenderaan hampir / sudah tamat": "vehicle documents expiring / expired", "tuntutan menunggu kelulusan": "claims awaiting approval", "✅ Tiada tindakan tertunggak. Semua kerja terkini.": "✅ Nothing pending. All work is up to date.", "Jadual Hari Ini & Esok": "Today & Tomorrow Schedule", "Hari": "Day", "Masa": "Time", "Laluan": "Route", "Lori / Pemandu": "Lorry / Driver", "Hari ini": "Today", "Esok": "Tomorrow", "Tiada pemandu": "No driver", "Tiada job dijadualkan untuk hari ini atau esok.": "No jobs scheduled for today or tomorrow.", "Invois 6 Bulan": "Invoices, Last 6 Months", "Lihat jadual": "Show table", "Bulan": "Month", "Invois": "Invoices", "Kutipan": "Collected", "Job": "Jobs", "Penggunaan Lori Bulan Ini": "Lorry Usage This Month", "Tiada lori sendiri didaftarkan.": "No own lorries registered.", "berbanding": "vs"});
 EN_RX.push([/^(\d+)\/(\d+) hari · (\d+)%$/,"$1/$2 days · $3%"]);
+Object.assign(EN,{"Kos Kenderaan Bulan Ini": "Vehicle Costs This Month", "Kos Ikut Lori": "Costs by Lorry", "Lihat semua kos →": "See all costs →", "Belum ada kos kenderaan direkod bulan ini.": "No vehicle costs recorded this month yet.", "Jumlah": "Total", "Tanpa lori": "No lorry", "Memuatkan kos…": "Loading costs…"});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -805,7 +813,28 @@ function dashExtra(today,over,toInvoice,da){
   const util=U.length?`<div class="dutil">${U.map(u=>`<div class="du" title="${esc(u.pl)}: ${u.d} daripada ${dN} hari"><div class="dut"><b>${esc(u.pl)}</b><small>${esc(u.nm)}</small><span>${u.d}/${dN} hari · ${u.p}%</span></div><div class="dum"><i style="width:${Math.min(100,u.p)}%"></i></div></div>`).join("")}</div>`:`<div class="dok">Tiada lori sendiri didaftarkan.</div>`;
   h+=`<div class="grid2 dsec"><section><h2 class="sec">Invois 6 Bulan <small class="dsub">${esc(cur.lab)}: ${RM(cur.inv)}${chg===null?"":` · <span class="${chg>=0?"dup":"ddn"}">${chg>=0?"▲":"▼"} ${Math.abs(chg)}%</span> <span>berbanding</span> ${esc(prev.lab)}`}</small></h2><div class="dbox">${chart}${tbl}</div></section>
     <section><h2 class="sec">Penggunaan Lori Bulan Ini</h2><div class="dbox">${util}</div></section></div>`;
+  if(!S.isStaff)h+=costPie(today.slice(0,7));
   return h}
+/* carta pai kos kenderaan bulan ini (ikut kategori) + jumlah ikut lori */
+const PIE_N=6;
+function costPie(m){const C=S.cost;
+  if(!C.rows){if(!C.loading&&!C.err&&S.sb)loadCosts().then(()=>{if(route.view==="utama")render()});return C.err?"":`<section class="dsec"><h2 class="sec">Kos Kenderaan Bulan Ini</h2><div class="dok">Memuatkan kos…</div></section>`}
+  const vc=k=>{const x=COST_CATS.find(y=>y[0]===k);return x&&x[3]==="v"};
+  const inM=C.rows.filter(c=>costCounts(c)&&vc(c.cat)).map(c=>({c,v:costShare(c,m)})).filter(x=>x.v>0);
+  const mon=new Date(m+"-01T00:00:00").toLocaleDateString(LOC(),{month:"long",year:"numeric"});
+  if(!inM.length)return`<section class="dsec"><h2 class="sec">Kos Kenderaan Bulan Ini <small class="dsub">${esc(mon)}</small></h2><div class="dok">Belum ada kos kenderaan direkod bulan ini.</div></section>`;
+  const byC={},byP={};inM.forEach(({c,v})=>{byC[c.cat]=(byC[c.cat]||0)+v;const p=normPlate(c.plate)||"—";byP[p]=(byP[p]||0)+v});
+  let cats=Object.entries(byC).sort((a,b)=>b[1]-a[1]);if(cats.length>PIE_N){const rest=cats.slice(PIE_N-1).reduce((a,x)=>a+x[1],0);cats=cats.slice(0,PIE_N-1).concat([["__other",rest]])}
+  const tot=cats.reduce((a,x)=>a+x[1],0),R=60,CIRC=2*Math.PI*R;let off=0;
+  const seg=cats.map(([k,v],i)=>{const L=v/tot*CIRC,nm=k==="__other"?"Lain-lain":costCat(k),col=k==="__other"?"var(--pie-o)":`var(--pie-${i+1})`;
+    const el=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${col}" stroke-width="26" stroke-dasharray="${Math.max(0,L-2).toFixed(2)} ${(CIRC-Math.max(0,L-2)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 80 80)"><title>${esc(nm)}: ${RM(v)} (${Math.round(v/tot*100)}%)</title></circle>`;off+=L;return{el,nm,v,col}});
+  const pie=`<svg viewBox="0 0 160 160" class="dpie" role="img" aria-label="Kos kenderaan ${esc(mon)}">${seg.map(x=>x.el).join("")}<text x="80" y="76" text-anchor="middle" class="dpt">Jumlah</text><text x="80" y="94" text-anchor="middle" class="dpv">${esc(rmShort(tot))}</text></svg>`;
+  const leg=`<ul class="dleg">${seg.map(x=>`<li><i style="background:${x.col}"></i><span>${esc(x.nm)}</span><b>${RM(x.v)}</b><small>${Math.round(x.v/tot*100)}%</small></li>`).join("")}</ul>`;
+  const P=Object.entries(byP).sort((a,b)=>b[1]-a[1]),pm=Math.max(1,...P.map(x=>x[1]));
+  const lor=`<div class="dutil">${P.map(([p,v])=>{const dv=drivers().find(x=>normPlate(x.plate)===p);return`<div class="du"><div class="dut"><b>${esc(p)}</b><small>${esc(dv?dv.name:p==="—"?"Tanpa lori":"")}</small><span>${RM(v)}</span></div><div class="dum"><i style="width:${Math.round(v/pm*100)}%"></i></div></div>`}).join("")}</div>`;
+  return`<div class="grid2 dsec"><section><h2 class="sec">Kos Kenderaan Bulan Ini <small class="dsub">${esc(mon)} · ${RM(tot)}</small></h2><div class="dbox dpiebox">${pie}${leg}</div></section>
+   <section><h2 class="sec">Kos Ikut Lori <small class="dsub"><a data-act="nav" data-v="kos" href="#kos">Lihat semua kos →</a></small></h2><div class="dbox">${lor}</div></section></div>`}
+
 const rmShort=v=>{v=n(v);return v>=1e6?"RM "+(v/1e6).toFixed(1)+"j":v>=1e3?"RM "+(v/1e3).toFixed(v>=1e4?0:1)+"k":"RM "+Math.round(v)};
 /* ---- Jobs ---- */
 VIEWS.kerja=()=>{
