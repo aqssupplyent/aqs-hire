@@ -50,6 +50,7 @@ html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--f-body);font-size:14px;line-height:1.45}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bar)}
 button,input,select,textarea{font:inherit;color:inherit}
+@media (pointer:coarse){input,select,textarea{font-size:max(16px,1em)}}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .num,.mono{font-variant-numeric:tabular-nums}
 .mono{font-family:var(--f-mono);font-size:.92em}
@@ -2846,7 +2847,7 @@ function modal(title,body,okLabel,onOk,danger){
   $("#overlay").innerHTML=`<div class="scrim" data-scrim><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header>${esc(title)}</header><div class="body">${body}</div><footer><button class="btn" id="m-cancel">Batal</button><button class="btn ${danger?"warn":"pri"}" id="m-ok">${esc(okLabel)}</button></footer></div></div>`;
   $("#m-cancel").onclick=closeModal;$("[data-scrim]").onclick=e=>{if(e.target.hasAttribute("data-scrim"))closeModal()};
   $("#m-ok").onclick=async()=>{const b=$("#m-ok");b.disabled=true;const r=await onOk();if(r===false){b.disabled=false;return}closeModal()};
-  const first=$("#overlay input,#overlay select")||$("#m-ok");first&&first.focus();
+  if(!(window.matchMedia&&matchMedia("(pointer:coarse)").matches)){const first=$("#overlay input,#overlay select")||$("#m-ok");first&&first.focus()}
 }
 function closeModal(){$("#overlay").innerHTML=""}
 
