@@ -581,6 +581,7 @@ EN_RX.push([/^(\d+)\/(\d+) hari · (\d+)%$/,"$1/$2 days · $3%"]);
 Object.assign(EN,{"Kos Kenderaan Bulan Ini": "Vehicle Costs This Month", "Kos Ikut Lori": "Costs by Lorry", "Lihat semua kos →": "See all costs →", "Belum ada kos kenderaan direkod bulan ini.": "No vehicle costs recorded this month yet.", "Jumlah": "Total", "Tanpa lori": "No lorry", "Memuatkan kos…": "Loading costs…"});
 Object.assign(EN,{"Kos am syarikat": "General company cost", "bukan untuk lori tertentu": "not for a specific lorry", "Sub / Vendor": "Sub / Vendor"});
 Object.assign(EN,{"Hantar Butiran ke Pelanggan": "Send Details to Customer", "Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.": "Check and edit the message if needed. The vendor name is not included, only the plate number, driver name and phone number.", "No. WhatsApp penerima": "Recipient WhatsApp number", "0123456789 (kosongkan untuk pilih dalam WhatsApp)": "0123456789 (leave blank to choose in WhatsApp)", "Mesej": "Message", "Salin Mesej": "Copy Message", "Mesej disalin.": "Message copied."});
+Object.assign(EN,{"📍 GPS Lori": "📍 Lorry GPS", "Pautan Web GPS": "GPS Web Link"});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -760,7 +761,8 @@ VIEWS.utama=()=>{
   let collected=0;S.invoices.forEach(i=>(i.payments||[]).forEach(p=>{if((p.date||"").slice(0,7)===ym)collected+=n(p.amount)}));
   const doN=j=>doNum(firstDO(j))||Infinity;
   const toInvoice=S.jobs.filter(j=>(j.status==="done")&&!S.invoices.some(i=>i.jobId===j.id&&i.status!=="cancelled")).sort((a,b)=>doN(a)-doN(b)||(a.no||"").localeCompare(b.no||""));
-  const cp=crumb([["Papan Pemuka"]])+`<div class="right"><button class="btn" data-act="jrpaste">Tampal Job Request</button><button class="btn pri" data-act="new" data-k="job">+ Rekod Kerja Baharu</button></div>`;
+  const gps=String((S.company&&S.company.gpsUrl)||"https://www.velocityfleet.com/accounts/login/").trim();
+  const cp=crumb([["Papan Pemuka"]])+`<div class="right">${/^https?:\/\//i.test(gps)?`<a class="btn" href="${esc(gps)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">📍 GPS Lori</a>`:""}<button class="btn" data-act="jrpaste">Tampal Job Request</button><button class="btn pri" data-act="new" data-k="job">+ Rekod Kerja Baharu</button></div>`;
   let main=drvReqBanner();
   if(isLoaded()&&!S.jobs.length&&!S.invoices.length&&!S.customers.length){
     main+=emptyBox("Selamat Datang ke Sistem Sewaan "+orgLabel(),"Mula dengan menambah pelanggan dan aset sewaan, kemudian cipta rekod kerja dan invois. Atau muatkan beberapa rekod contoh untuk melihat cara ia berfungsi; rekod contoh ditanda dan boleh dipadam sekali gus di Tetapan.",
@@ -1192,6 +1194,7 @@ VIEWS.syarikat=()=>{
    <div class="fld"><label for="f-terms">Tempoh Bayaran (Hari)</label><input id="f-terms" type="number" min="0" data-f="terms" value="${esc(F.data.terms)}" ${ed?"":"disabled"}></div>
    <div class="fld"><label for="f-invNext">No. Invois Seterusnya</label><input id="f-invNext" type="number" min="1" data-f="invNext" value="${esc(F.data.invNext)}" placeholder="cth. 1264 → INV-2601264" ${ed?"":"disabled"}></div>
    <div class="fld"><label>Contoh No. Invois</label><div class="ro mono">${esc(nextInvNo())}</div><small style="color:var(--muted)">Mulai Januari 2027: ${esc(invNoAt("2027-01-01")||"")} (bermula semula setiap bulan)</small></div>
+   ${fld("Pautan Web GPS","gpsUrl",F,ed,"url",'placeholder="https://www.velocityfleet.com/accounts/login/"')}
    ${ta("address","Alamat",3,"No. 50, Jalan ...")}
    ${ta("footer","Nota Kaki Invois",2,"")}
    <div class="fld"><label for="f-invTemplate">Gaya Invois</label><select id="f-invTemplate" data-f="invTemplate" ${ed?"":"disabled"}>${[["","Automatik"],["classic","Klasik (seperti DO)"],["navy","Biru & Emas"]].map(([k,t])=>`<option value="${k}" ${String(F.data.invTemplate||"")===k?"selected":""}>${t}</option>`).join("")}</select></div>
