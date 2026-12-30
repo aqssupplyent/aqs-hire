@@ -1595,15 +1595,11 @@ function custWaText(j){const E=LANG==="en",T=(m,e)=>E?e:m,U=x=>String(x||"").tri
     (vs?"\n\n🚚 *"+T("Lori & Pemandu","Lorry & Driver")+"*"+(veh.length>1?" ("+veh.length+")":"")+"\n"+vs:"")+
     "\n\n— "+orgLabel()}
 ACT.custwa=()=>{if(!form||form.kind!=="job")return;if(form.dirty){toast("Simpan rekod kerja dahulu.");return}
-  const j=Object.assign({},form.data),c=j.customerId?byId("customers",j.customerId):null;
-  const sup=(String(j.supervisor||"").match(/(?:\+?6)?0\d[\d\s-]{7,}/)||[""])[0];
-  const tel=String((c&&c.phone)||sup||"").replace(/\D/g,"");
-  modal("Kongsi ke WhatsApp",`<p class="hint" style="margin-top:0">Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.</p>
-   <div class="fld"><label for="cw-tel">No. WhatsApp penerima</label><input id="cw-tel" inputmode="tel" placeholder="0123456789 (kosongkan untuk pilih dalam WhatsApp)" value="">${tel.length>=9?`<button type="button" class="btn" id="cw-use" style="margin-top:6px;font-size:13px;padding:4px 10px">Guna no. pelanggan / PIC: ${esc(tel)}</button>`:""}</div>
-   <div class="fld"><label for="cw-msg">Mesej</label><textarea id="cw-msg" rows="14" style="font-family:inherit">${esc(custWaText(j))}</textarea></div>
+  const j=Object.assign({},form.data);
+  modal("Kongsi ke WhatsApp",`<textarea id="cw-msg" rows="16" style="font-family:inherit;width:100%;box-sizing:border-box;margin-bottom:10px">${esc(custWaText(j))}</textarea>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="cw-copy">Salin Mesej</button><a class="btn pri" id="cw-wa" style="text-decoration:none" target="_blank" rel="noopener" href="#">Hantar WhatsApp</a></div>`,"Tutup",async()=>true);$("#m-cancel").style.display="none";
-  const upd=()=>{let p=$("#cw-tel").value.replace(/\D/g,"").replace(/^0/,"60");$("#cw-wa").href="https://wa.me/"+(p.length>=10?p:"")+"?text="+encodeURIComponent($("#cw-msg").value)};
-  upd();$("#cw-tel").oninput=upd;const ub=$("#cw-use");if(ub)ub.onclick=()=>{$("#cw-tel").value=tel;upd()};$("#cw-msg").oninput=upd;
+  const upd=()=>{$("#cw-wa").href="https://wa.me/?text="+encodeURIComponent($("#cw-msg").value)};
+  upd();$("#cw-msg").oninput=upd;
   $("#cw-wa").addEventListener("click",()=>{upd();try{if(form&&form.id){const e=logEntry("Butiran job dikongsi ke WhatsApp"),lg=(form.data.log||[]).concat([e]);form.data.log=lg;S.db.collection("jobs").doc(form.id).update({log:lg}).catch(()=>{})}}catch(e){}});
   $("#cw-copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#cw-msg").value);toast("Mesej disalin.")}catch(e){$("#cw-msg").select();document.execCommand("copy");toast("Mesej disalin.")}}};
 ACT.descadd=d=>{const l=form.data.lines[+d.i];const cur=String(l.desc||"");if(cur.split("\n").some(x=>x.trim().toLowerCase()===d.t))return;l.desc=cur?cur+"\n"+d.t:d.t;form.dirty=true;render()};
