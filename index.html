@@ -1298,8 +1298,6 @@ const plateKey=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 const PR_DRV_DEF={basic:1800,phone:80,travelRate:50,medLimit:700,medBefore:0,loanTotal:0,loanBefore:0};
 const PR_STAFF_DEF={basic:0,phone:0,travelRate:50,medLimit:700,medBefore:0,loanTotal:0,loanBefore:0};
 const prEmps=()=>Array.isArray(prData().employees)?prData().employees:[];
-/* baca semua baris (Supabase hadkan 1000 baris setiap permintaan) */
-async function selAll(t,ids,cols){let out=[],from=0;for(;;){const r=await S.sb.from(t).select(cols||"org,id,data").in("org",ids).order("id").range(from,from+999);if(r.error)return{data:null,error:r.error};out=out.concat(r.data||[]);if(!r.data||r.data.length<1000)break;from+=1000}return{data:out,error:null}}
 const prData=()=>{const D=S.pay.data;return D&&D.pr?D.pr:{drivers:{},months:{}}};
 const payPct=()=>{const v=prData().pct;return v===undefined||v===null||v===""?20:n(v)};
 const prDrv=k=>{const e=prEmps().find(x=>x.key===k);return Object.assign({},e&&e.type==="staff"?PR_STAFF_DEF:PR_DRV_DEF,(prData().drivers||{})[k]||{})};
@@ -1312,14 +1310,14 @@ async function loadPay(force){
   try{
     let pack;
     if(S.org){let orgs=(S.orgs||[]).filter(o=>o.role==="admin"||(o.role==="staff"&&(o.perms||[]).includes("gaji")));if(!orgs.some(o=>o.id===S.org))orgs.unshift({id:S.org,name:S.orgName||S.company.name||S.org});const ids=orgs.map(o=>o.id);
-      const res=await Promise.all(["invoices","assets","jobs","config","customers"].map(t=>selAll(t,ids)));
+      const res=await Promise.all(["invoices","assets","jobs","config","customers"].map(t=>S.sb.from(t).select("org,id,data").in("org",ids)));
       const bad=res.find(r=>r.error);if(bad)throw bad.error;
       const rows=r=>(r.data||[]).map(x=>Object.assign({},x.data,{id:x.id,org:x.org}));
       pack={orgs,inv:rows(res[0]),assets:rows(res[1]),jobs:rows(res[2]),config:rows(res[3]).filter(x=>x.id==="company"),customers:rows(res[4])};
-      const pr=await selAll("payroll",ids);
+      const pr=await S.sb.from("payroll").select("org,id,data").in("org",ids);
       pack.prAll={};if(pr.error){pack.prErr=true}else(pr.data||[]).filter(x=>x.id==="main").forEach(x=>{pack.prAll[x.org]=x.data||{}});
       pack.pr=Object.assign({drivers:{},months:{},employees:[]},pack.prAll[S.org]||{});
-      try{const cr=await selAll("costs",ids);pack.costs=cr.error?[]:(cr.data||[]).map(x=>Object.assign({},x.data,{id:x.id,org:x.org}))}catch(e){pack.costs=[]}
+      try{const cr=await S.sb.from("costs").select("org,id,data").in("org",ids);pack.costs=cr.error?[]:(cr.data||[]).map(x=>Object.assign({},x.data,{id:x.id,org:x.org}))}catch(e){pack.costs=[]}
     }else{const tag=a=>a.map(x=>Object.assign({},x,{org:""}));pack={orgs:[{id:"",name:S.company.name||""}],inv:tag(S.invoices),assets:tag(S.assets),jobs:tag(S.jobs),config:[Object.assign({},S.company,{org:""})],customers:tag(S.customers),pr:{drivers:{},months:{},employees:[]},prAll:{},prErr:true}}
     P.data=pack;P.at=Date.now();
   }catch(e){P.err="Data gaji tidak dapat dimuatkan. Semak internet dan cuba lagi."}
@@ -2000,7 +1998,7 @@ const costCat=k=>(COST_CATS.find(x=>x[0]===k)||["other","Lain-lain",1])[1];
 S.cost={month:todayISO().slice(0,7),rows:null,loading:false,err:"",at:0,plate:"all"};
 const normPlate=x=>String(x||"").toUpperCase().replace(/\s+/g," ").trim();
 async function loadCosts(force){const C=S.cost;if(C.loading||!S.sb)return;if(C.rows&&!force&&Date.now()-C.at<60000)return;C.loading=true;C.err="";
-  try{let data=[],error=null;for(let from=0;;from+=1000){let q=S.sb.from("costs").select("id,data");if(S.org)q=q.eq("org",S.org);const r=await q.order("id").range(from,from+999);if(r.error){error=r.error;break}data=data.concat(r.data||[]);if(!r.data||r.data.length<1000)break}if(error)throw error;C.rows=(data||[]).map(r=>Object.assign({},r.data,{id:r.id}));C.at=Date.now()}
+  try{let q=S.sb.from("costs").select("id,data");if(S.org)q=q.eq("org",S.org);const{data,error}=await q;if(error)throw error;C.rows=(data||[]).map(r=>Object.assign({},r.data,{id:r.id}));C.at=Date.now()}
   catch(e){C.err=/relation|does not exist|schema cache/i.test(String(e&&e.message))?"Jadual kos belum ada. Jalankan SQL 013 di Supabase, kemudian tekan Muat Semula.":"Data kos tidak dapat dimuatkan. Semak internet dan cuba lagi."}
   C.loading=false}
 const addMonths=(m,k)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+k,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
@@ -2173,7 +2171,7 @@ const isClaim=c=>c&&c.source==="driver";
 const costCounts=c=>!c.status||c.status==="approved";
 S.myClaims={rows:null,loading:false};
 async function loadMyClaims(){const M=S.myClaims;if(M.loading||!S.sb)return;M.loading=true;
-  try{let data=[],error=null;for(let from=0;;from+=1000){let q=S.sb.from("costs").select("id,data");if(S.org)q=q.eq("org",S.org);const r=await q.order("id").range(from,from+999);if(r.error){error=r.error;break}data=data.concat(r.data||[]);if(!r.data||r.data.length<1000)break}M.rows=error?[]:(data||[]).map(r=>Object.assign({},r.data,{id:r.id})).filter(c=>String(c.byEmail||"").toLowerCase()===String(S.userName).toLowerCase())}catch(e){M.rows=[]}M.loading=false;render()}
+  try{let q=S.sb.from("costs").select("id,data");if(S.org)q=q.eq("org",S.org);const{data,error}=await q;M.rows=error?[]:(data||[]).map(r=>Object.assign({},r.data,{id:r.id})).filter(c=>String(c.byEmail||"").toLowerCase()===String(S.userName).toLowerCase())}catch(e){M.rows=[]}M.loading=false;render()}
 S.otherJobs={loaded:false,list:[],at:0};
 async function loadOtherJobs(force){const O=S.otherJobs;if(O.loading||!S.sb||!S.org)return;if(O.loaded&&!force&&Date.now()-O.at<60000)return;O.loading=true;
   try{const me=drivers().find(x=>x.id===curDriverId());const key=me?plateKey(me.name):"";const plate=me&&me.plate?normPlate(me.plate):"";const out=[];
@@ -2312,7 +2310,7 @@ async function repLoad(scope){
   if(scope!=="all")orgs=orgs.filter(o=>o.id===(S.org||""));
   const ids=orgs.map(o=>o.id);const D={orgs,inv:[],jobs:[],assets:[],customers:[],config:[],costs:[],prAll:{}};
   if(!S.org){D.inv=S.invoices;D.jobs=S.jobs;D.assets=S.assets;D.customers=S.customers;D.config=[Object.assign({},S.company,{org:""})];return D}
-  const get=async t=>{const r=await selAll(t,ids);if(r.error)return null;return(r.data||[]).map(x=>Object.assign({},x.data,{id:x.id,org:x.org}))};
+  const get=async t=>{const r=await S.sb.from(t).select("org,id,data").in("org",ids);if(r.error)return null;return(r.data||[]).map(x=>Object.assign({},x.data,{id:x.id,org:x.org}))};
   const [inv,jobs,assets,cus,cfg,costs,pr]=await Promise.all(["invoices","jobs","assets","customers","config","costs","payroll"].map(get));
   if(!inv||!jobs)throw new Error("load");
   Object.assign(D,{inv,jobs,assets:assets||[],customers:cus||[],config:(cfg||[]).filter(c=>c.id==="company"),costs:costs||[]});
