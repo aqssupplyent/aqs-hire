@@ -1337,7 +1337,7 @@ function payCalc(D,m,pct){
   const wds=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9 ]/g," ").split(/\s+/).filter(Boolean);
   const nameMatch=(dn,e)=>{if(plateKey(dn)===e.key)return true;const a=wds(dn),b=wds(e.name);return b.length>0&&a.length>b.length&&b.every((w,i)=>a[i]===w)};
   prEmps().forEach(e=>{const g=groups[e.key]={key:e.key,name:e.name,type:e.type||"driver",position:e.position||"",ic:e.ic||"",phone:e.phone||"",plates:new Set(),rows:[]};
-    if(g.type==="driver")allDrs.filter(d=>nameMatch(d.name,e)).forEach(d=>{if(!g.ic&&d.ic)g.ic=d.ic;if(!g.phone&&d.phone)g.phone=d.phone;if(d.plate)g.plates.add(d.plate)})});
+    if(g.type==="driver")allDrs.filter(d=>nameMatch(d.name,e)).forEach(d=>{if(String(d.name||"").trim().length>String(g.name||"").length)g.name=String(d.name).trim().toUpperCase();if(!g.ic&&d.ic)g.ic=d.ic;if(!g.phone&&d.phone)g.phone=d.phone;if(d.plate)g.plates.add(d.plate)})});
   D.inv.forEach(v=>{
     if(v.status!=="posted"||v.example||!v.date||v.date<per.from||v.date>per.to)return;
     const drs=allDrs;const mine=!S.org||v.org===S.org;
