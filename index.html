@@ -587,11 +587,13 @@ Object.assign(EN,{"Kos am syarikat": "General company cost", "bukan untuk lori t
 Object.assign(EN,{"Hantar Butiran ke Pelanggan": "Send Details to Customer", "Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.": "Check and edit the message if needed. The vendor name is not included, only the plate number, driver name and phone number.", "No. WhatsApp penerima": "Recipient WhatsApp number", "0123456789 (kosongkan untuk pilih dalam WhatsApp)": "0123456789 (leave blank to choose in WhatsApp)", "Mesej": "Message", "Salin Mesej": "Copy Message", "Mesej disalin.": "Message copied."});
 Object.assign(EN,{"📍 GPS Lori": "📍 Lorry GPS", "Pautan Web GPS": "GPS Web Link"});
 Object.assign(EN,{"Bayaran Vendor / Sub": "Vendor / Sub Payments", "Semua vendor": "All vendors", "Belum dibayar": "Unpaid", "Lewat tempoh": "Overdue", "Sudah dibayar": "Paid", "Job belum ada invois vendor": "Jobs without vendor invoice", "Semua invois": "All invoices", "Tiada job vendor tanpa invois.": "No vendor jobs without an invoice.", "Tiada invois dalam senarai ini.": "No invoices in this list.", "Lori Sewa": "Rented Lorry", "+ Invois Sub": "+ Sub Invoice"});
+EN_RX.push([/^Butiran (.+) disimpan$/,"$1 details saved"]);
 EN_RX.push([/^(\d+) invois · (RM .+)$/,"$1 invoice(s) · $2"]);
 Object.assign(EN,{"invois vendor lewat tempoh bayar": "vendor invoices overdue for payment", "invois vendor belum dibayar": "vendor invoices unpaid"});
 Object.assign(EN,{"No. K/P (IC)": "IC No."});
 Object.assign(EN,{"catatan potongan": "deduction note"});
 Object.assign(EN,{"Nama vendor": "Vendor name", "Telefon pemandu sewa": "Rented lorry driver phone"});
+Object.assign(EN,{"Ubah Butiran Staf": "Edit Staff Details", "Jawatan": "Position", "Gaji pokok, elaun dan rekod bulan lepas dikekalkan.": "Basic pay, allowances and past months' records are kept."});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -1435,7 +1437,7 @@ function payDetail(g,pct,multi,ed){const k=g.key,dv=g.dv,mo=g.mo;
    ${line("Dibayar Sebelum Sistem",payIn("drv",k,"loanBefore",n(dv.loanBefore),ed),RM(dv.loanBefore))}
    ${g.loan.map(([m,v])=>line(esc(monthName(m)),"",RM(v))).join("")}
    <div class="sline tot"><span class="sl">Baki</span><span class="si"></span><span class="sa num">${RM(g.loanBal)}</span></div></div></div></div>
-  <div class="payfoot">${ed?`<span><button class="btn sm" data-act="payren" data-k="${esc(k)}">Tukar Nama</button> <button class="btn sm warn" data-act="paydel" data-k="${esc(k)}">Buang dari Senarai Gaji</button></span>`:"<span></span>"}<button class="btn pri" data-act="payslip" data-k="${esc(k)}">Cetak Slip Gaji</button></div>`}
+  <div class="payfoot">${ed?`<span>${g.type==="staff"?`<button class="btn sm" data-act="payedit" data-k="${esc(k)}">Ubah Butiran Staf</button>`:`<button class="btn sm" data-act="payren" data-k="${esc(k)}">Tukar Nama</button>`} <button class="btn sm warn" data-act="paydel" data-k="${esc(k)}">Buang dari Senarai Gaji</button></span>`:"<span></span>"}<button class="btn pri" data-act="payslip" data-k="${esc(k)}">Cetak Slip Gaji</button></div>`}
 ACT.payreload=async()=>{S.pay.err="";S.pay.data=null;render();await loadPay(true);render()};
 ACT.payopen=d=>{S.pay.open=S.pay.open===d.k?"":d.k;render()};
 ACT.payinv=d=>{if(S.org&&d.org!==S.org){toast("Invois ini milik syarikat lain. Tukar syarikat untuk membukanya.");return}go("invois",d.id)};
@@ -1552,6 +1554,17 @@ ACT.payren=d=>{const D=S.pay.data;const e=prEmps().find(x=>x.key===d.k);if(!e||!
     if(k!==e.key){pr.drivers=pr.drivers||{};if(pr.drivers[e.key]){pr.drivers[k]=Object.assign({},pr.drivers[e.key],pr.drivers[k]||{});delete pr.drivers[e.key]}
       Object.values(pr.months||{}).forEach(M=>{if(M&&M[e.key]){M[k]=Object.assign({},M[e.key],M[k]||{});delete M[e.key]}})}
     D.prAll[S.org]=pr;if(!await savePR())return false;S.pay.open=k;render();toast("Nama ditukar kepada "+name)})};
+ACT.payedit=d=>{const D=S.pay.data;const e=prEmps().find(x=>x.key===d.k);if(!e||!D)return;
+  const taken={};Object.entries(D.prAll||{}).forEach(([o,pr])=>(pr.employees||[]).forEach(x=>{taken[x.key]=o}));prEmps().forEach(x=>{taken[x.key]=S.org});
+  modal("Ubah Butiran Staf",`<div class="fld"><label for="pe-name">Nama</label><input id="pe-name" value="${esc(e.name||"")}"></div><div class="fld"><label for="pe-pos">Jawatan</label><input id="pe-pos" value="${esc(e.position||"")}" placeholder="cth. Kerani Akaun"></div>
+   <div class="fld"><label for="pe-ic">No. K/P (IC)</label><input id="pe-ic" inputmode="numeric" value="${esc(e.ic||"")}"></div><div class="fld"><label for="pe-phone">Telefon</label><input id="pe-phone" type="tel" value="${esc(e.phone||"")}"></div>
+   <p style="color:var(--muted);font-size:13px;margin:6px 0 0">Gaji pokok, elaun dan rekod bulan lepas dikekalkan.</p>`,"Simpan",async()=>{
+    const name=$("#pe-name").value.trim().toUpperCase();if(!name){toast("Isi nama.");return false}const k=plateKey(name);
+    if(k!==e.key&&taken[k]){toast("Nama itu sudah ada dalam senarai gaji.");return false}
+    const pr=D.pr;pr.employees=prEmps().map(x=>x.key===e.key?Object.assign({},x,{key:k,name,position:$("#pe-pos").value.trim(),ic:$("#pe-ic").value.trim(),phone:$("#pe-phone").value.trim()}):x);
+    if(k!==e.key){pr.drivers=pr.drivers||{};if(pr.drivers[e.key]){pr.drivers[k]=Object.assign({},pr.drivers[e.key]);delete pr.drivers[e.key]}
+      Object.values(pr.months||{}).forEach(M=>{if(M&&M[e.key]){M[k]=Object.assign({},M[e.key]);delete M[e.key]}})}
+    D.prAll[S.org]=pr;if(!await savePR())return false;S.pay.open=k;render();toast("Butiran "+name+" disimpan")})};
 ACT.paydel=d=>{const D=S.pay.data;const e=prEmps().find(x=>x.key===d.k);if(!e)return;
   modal("Buang "+e.name+"?","<p>Nama ini dibuang dari senarai gaji "+esc(S.orgName||"")+". Rekod gaji lama masih disimpan dan kembali jika ditambah semula.</p>","Buang",async()=>{
     D.pr.employees=prEmps().filter(x=>x.key!==d.k);if(!await savePR())return false;S.pay.open="";render()},true)};
