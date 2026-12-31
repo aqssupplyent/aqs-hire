@@ -1334,7 +1334,6 @@ function payCalc(D,m,pct){
   const allDrs=[];D.config.forEach(c=>(Array.isArray(c.drivers)?c.drivers:[]).forEach(d=>allDrs.push(d)));
   prEmps().forEach(e=>{const g=groups[e.key]={key:e.key,name:e.name,type:e.type||"driver",position:e.position||"",ic:e.ic||"",phone:e.phone||"",plates:new Set(),rows:[]};
     if(g.type==="driver")allDrs.filter(d=>plateKey(d.name)===e.key).forEach(d=>{if(!g.ic&&d.ic)g.ic=d.ic;if(!g.phone&&d.phone)g.phone=d.phone;if(d.plate)g.plates.add(d.plate)})});
-  const ownP=new Set(allDrs.map(d=>plateKey(d.plate)).concat((D.assets||[]).filter(x=>x.id!=="VENDOR").map(x=>plateKey(x.plate))).filter(Boolean));
   D.inv.forEach(v=>{
     if(v.status!=="posted"||v.example||!v.date||v.date<per.from||v.date>per.to)return;
     const drs=allDrs;const mine=!S.org||v.org===S.org;
@@ -1345,9 +1344,8 @@ function payCalc(D,m,pct){
     if(job&&job.fleet==="vendor"){if(mine)vendor.push(Object.assign({},base,{amount:linesSum(v.lines)}));return}
     const shares={};let rest=0,vamt=0;
     (v.lines||[]).forEach(l=>{if(l.type==="note")return;const amt=lineTotal(l);if(!amt)return;
-      if(l.assetId==="VENDOR"&&plateKey(l.vPlate)&&!ownP.has(plateKey(l.vPlate))){vamt+=amt;return}
+      if(l.assetId==="VENDOR"&&plateKey(l.vPlate)&&!drs.some(d=>d.plate&&plateKey(d.plate)===plateKey(l.vPlate))){vamt+=amt;return}
       const a=D.assets.find(x=>x.org===v.org&&x.id===l.assetId);let p=a&&a.plate?plateKey(a.plate):"";
-      if(!p&&l.assetId==="VENDOR"&&ownP.has(plateKey(l.vPlate)))p=plateKey(l.vPlate);
       if(!p){const hit=drs.find(d=>d.plate&&plateKey(l.desc).includes(plateKey(d.plate)));if(hit)p=plateKey(hit.plate)}
       if(p)shares[p]=(shares[p]||0)+amt;else rest+=amt});
     if(vamt&&mine)vendor.push(Object.assign({},base,{amount:vamt,split:vamt<linesSum(v.lines)}));
