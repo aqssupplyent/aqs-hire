@@ -589,6 +589,7 @@ Object.assign(EN,{"📍 GPS Lori": "📍 Lorry GPS", "Pautan Web GPS": "GPS Web 
 Object.assign(EN,{"Bayaran Vendor / Sub": "Vendor / Sub Payments", "Semua vendor": "All vendors", "Belum dibayar": "Unpaid", "Lewat tempoh": "Overdue", "Sudah dibayar": "Paid", "Job belum ada invois vendor": "Jobs without vendor invoice", "Semua invois": "All invoices", "Tiada job vendor tanpa invois.": "No vendor jobs without an invoice.", "Tiada invois dalam senarai ini.": "No invoices in this list.", "Lori Sewa": "Rented Lorry", "+ Invois Sub": "+ Sub Invoice"});
 EN_RX.push([/^(\d+) invois · (RM .+)$/,"$1 invoice(s) · $2"]);
 Object.assign(EN,{"invois vendor lewat tempoh bayar": "vendor invoices overdue for payment", "invois vendor belum dibayar": "vendor invoices unpaid"});
+Object.assign(EN,{"No. K/P (IC)": "IC No."});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -1872,19 +1873,35 @@ ACT.staffedit=d=>{const x=S.staff.find(y=>y.email===d.email);if(!x)return;const 
     await loadStaff();render();toast("Akaun dikemas kini")})};
 ACT.staffperm=ACT.staffedit;
 async function saveDrivers(list){const C=clone(S.company);C.drivers=list;try{await S.db.doc("config/company").set(C);S.company=C;if(form&&form.kind==="company")form.data.drivers=clone(list);render();return true}catch(e){handleWriteErr(e);return false}}
+/* nama pemandu ditukar di Tetapan: kemas kini senarai gaji (semua syarikat yang admin) dan tuntutan kos pemandu */
+async function renameDrvAll(oldName,newName){const ok=plateKey(oldName),nk=plateKey(newName),nn=String(newName).toUpperCase();if(!ok||!nk||ok===nk)return;
+  try{const ids=[...new Set([S.org].concat((S.orgs||[]).filter(o=>o.role==="admin").map(o=>o.id)).filter(Boolean))];
+    const{data}=await S.sb.from("payroll").select("org,id,data").in("org",ids).eq("id","main");
+    for(const r of data||[]){const pr=r.data||{};const E=Array.isArray(pr.employees)?pr.employees:[];if(!E.some(e=>e.key===ok)||E.some(e=>e.key===nk))continue;
+      pr.employees=E.map(e=>e.key===ok?Object.assign({},e,{key:nk,name:nn}):e);
+      if(pr.drivers&&pr.drivers[ok]){pr.drivers[nk]=Object.assign({},pr.drivers[ok]);delete pr.drivers[ok]}
+      Object.values(pr.months||{}).forEach(M=>{if(M&&M[ok]){M[nk]=Object.assign({},M[ok]);delete M[ok]}});
+      await S.sb.from("payroll").upsert({org:r.org,id:"main",data:pr,updated_at:new Date().toISOString()},{onConflict:"org,id"})}
+    if(S.pay){S.pay.data=null;S.pay.at=0}
+  }catch(e){}
+  try{let from=0;for(;;){const{data}=await S.sb.from("costs").select("id,data").eq("org",S.org).order("id").range(from,from+999);const L=data||[];
+      for(const r of L){const c=r.data||{};if(c.source==="driver"&&plateKey(c.byName)===ok){c.byName=nn;await S.sb.from("costs").update({data:c,updated_by:S.userName||null,updated_at:new Date().toISOString()}).eq("org",S.org).eq("id",r.id)}}
+      if(L.length<1000)break;from+=1000}
+    if(S.cost){S.cost.rows=null;S.cost.at=0}
+  }catch(e){}}
 function driverModal(x){
   x=x||{};
-  modal(x.id?"Ubah Pemandu":"Tambah Pemandu",`<div class="fld"><label for="dv-name">Nama</label><input id="dv-name" value="${esc(x.name||"")}" placeholder="cth. SUHAIMI"></div><div class="fld"><label for="dv-phone">Telefon</label><input id="dv-phone" type="tel" value="${esc(x.phone||"")}" placeholder="cth. 011-5925 5852"></div><div class="fld"><label for="dv-plate">No. Lori</label><input id="dv-plate" value="${esc(x.plate||"")}" placeholder="cth. VBE 6317"></div><div class="fld"><label for="dv-email">Akaun Log Masuk</label><input id="dv-email" type="email" value="${esc(x.email||"")}" placeholder="cth. vbe6317@aqssupply.com"></div><p style="color:var(--muted);font-size:13px;margin:6px 0 0">Kosongkan akaun log masuk jika pemandu guna akaun bersama.</p>`,x.id?"Simpan":"Tambah",async()=>{
-    const name=$("#dv-name").value.trim().toUpperCase(),phone=$("#dv-phone").value.trim(),plate=$("#dv-plate").value.trim().toUpperCase(),email=$("#dv-email").value.trim().toLowerCase();
+  modal(x.id?"Ubah Pemandu":"Tambah Pemandu",`<div class="fld"><label for="dv-name">Nama</label><input id="dv-name" value="${esc(x.name||"")}" placeholder="cth. SUHAIMI"></div><div class="fld"><label for="dv-phone">Telefon</label><input id="dv-phone" type="tel" value="${esc(x.phone||"")}" placeholder="cth. 011-5925 5852"></div><div class="fld"><label for="dv-ic">No. K/P (IC)</label><input id="dv-ic" inputmode="numeric" value="${esc(x.ic||"")}" placeholder="cth. 850101-10-5555"></div><div class="fld"><label for="dv-plate">No. Lori</label><input id="dv-plate" value="${esc(x.plate||"")}" placeholder="cth. VBE 6317"></div><div class="fld"><label for="dv-email">Akaun Log Masuk</label><input id="dv-email" type="email" value="${esc(x.email||"")}" placeholder="cth. vbe6317@aqssupply.com"></div><p style="color:var(--muted);font-size:13px;margin:6px 0 0">Kosongkan akaun log masuk jika pemandu guna akaun bersama.</p>`,x.id?"Simpan":"Tambah",async()=>{
+    const name=$("#dv-name").value.trim().toUpperCase(),ic=$("#dv-ic").value.trim(),phone=$("#dv-phone").value.trim(),plate=$("#dv-plate").value.trim().toUpperCase(),email=$("#dv-email").value.trim().toLowerCase();
     if(!name){toast("Isi nama pemandu.");return false}
     if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast("E-mel akaun tidak sah.");return false}
     if(drivers().some(y=>y.id!==x.id&&y.name===name)){toast(name+" sudah ada.");return false}
     if(email&&drivers().some(y=>y.id!==x.id&&String(y.email||"").toLowerCase()===email)){toast("Akaun itu sudah dipautkan kepada pemandu lain.");return false}
-    const rec=Object.assign({},x,{id:x.id||"d"+Date.now().toString(36),name,phone,plate,email});
+    const rec=Object.assign({},x,{id:x.id||"d"+Date.now().toString(36),name,ic,phone,plate,email});
     const list=x.id?drivers().map(y=>y.id===x.id?rec:y):drivers().concat(rec);
     if(email){const{error}=await S.sb.from(staffT()).upsert(staffRow({email,name,role:"driver"}));if(error){toast("Akaun tidak dapat didaftarkan sebagai pemandu. Pastikan SQL 002 sudah dijalankan.");return false}}
     const old=String(x.email||"").toLowerCase();if(old&&old!==email){await staffQ(S.sb.from(staffT()).delete().eq("email",old).eq("role","driver"))}
-    const ok=await saveDrivers(list);if(!ok)return false;await loadStaff();render();toast(name+(x.id?" dikemas kini":" ditambah"))});
+    const ok=await saveDrivers(list);if(!ok)return false;if(x.id&&x.name&&plateKey(x.name)!==plateKey(name))await renameDrvAll(x.name,name);await loadStaff();render();toast(name+(x.id?" dikemas kini":" ditambah"))});
 }
 ACT.drvadd=()=>driverModal();
 ACT.drvedit=d=>driverModal(drivers().find(y=>y.id===d.id));
