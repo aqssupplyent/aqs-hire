@@ -1487,7 +1487,7 @@ ACT.payslip=d=>{
   const R=payNow(),g=R.list.find(x=>x.key===d.k);if(!g)return;const pct=payPct();const m=S.pay.month;const f=x=>rmFmt.format(n(x));const C=S.company;const isS=g.type==="staff";
   const br=t=>esc(t||"").replace(/\n/g,"<br>");const logo=C.logo||defLogo();const per=R.per||payPeriod(m);
   const earn=[["Gaji Pokok",g.basic,""]];
-  if(!isS)earn.push(["Komisen",g.commission,`${pct}% × RM ${f(g.total)} = RM ${f(g.comm20)}, tolak gaji pokok`]);
+  if(!isS)earn.push(["Komisen",g.commission,""]);
   if(g.phoneA)earn.push(["Elaun Telefon",g.phoneA,""]);
   if(g.travel)earn.push(["Elaun Perjalanan",g.travel,`${n(g.mo.travelDays)} hari × RM ${f(g.dv.travelRate)}`]);
   if(g.clinic)earn.push(["Tuntutan Bil Klinik",g.clinic,g.mo.clinicNote||""]);
