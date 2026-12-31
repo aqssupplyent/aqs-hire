@@ -1359,7 +1359,7 @@ function payCalc(D,m,pct){
       const plate=p.startsWith("drv:")?(d&&d.plate)||"":(a&&a.plate)||(d&&d.plate)||p;
       const row=Object.assign({},base,{plate,amount:shares[p],split:ps.length>1});
       if(!d){if(mine)nodrv.push(row);return}
-      let g=groups[plateKey(d.name)];if(!g&&d.plate)g=Object.values(groups).find(x=>x.type==="driver"&&[...x.plates].some(q=>plateKey(q)===plateKey(d.plate)));if(!g||g.type!=="driver")return;g.rows.push(row);if(plate)g.plates.add(plate);
+      let g=groups[plateKey(d.name)];if(!g&&d.plate)g=Object.values(groups).find(x=>x.type==="driver"&&[...x.plates].some(q=>plateKey(q)===plateKey(d.plate)));if(!g||g.type!=="driver"){if(mine)nodrv.push(Object.assign({},row,{site:row.site+" · "+(LANG==="en"?"driver not in payroll list: ":"pemandu tiada dalam senarai gaji: ")+d.name}));return}g.rows.push(row);if(plate)g.plates.add(plate);
     });
   });
   const list=Object.values(groups).map(g=>{g.rows.sort((a,b)=>a.date.localeCompare(b.date)||a.no.localeCompare(b.no));g.plates=[...g.plates];
