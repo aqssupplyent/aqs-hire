@@ -590,6 +590,8 @@ Object.assign(EN,{"Bayaran Vendor / Sub": "Vendor / Sub Payments", "Semua vendor
 EN_RX.push([/^(\d+) invois · (RM .+)$/,"$1 invoice(s) · $2"]);
 Object.assign(EN,{"invois vendor lewat tempoh bayar": "vendor invoices overdue for payment", "invois vendor belum dibayar": "vendor invoices unpaid"});
 Object.assign(EN,{"No. K/P (IC)": "IC No."});
+Object.assign(EN,{"catatan potongan": "deduction note"});
+Object.assign(EN,{"Nama vendor": "Vendor name", "Telefon pemandu sewa": "Rented lorry driver phone"});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -1412,12 +1414,12 @@ function payDetail(g,pct,multi,ed){const k=g.key,dv=g.dv,mo=g.mo;
   const line=(lab,inp,amt,note)=>`<div class="sline"><span class="sl">${lab}</span><span class="si">${inp}</span><span class="sa num">${amt}</span>${note?`<span class="sn">${note}</span>`:""}</div>`;
   const isS=g.type==="staff";
   return (isS?"":(g.rows.length?payRows(g.rows,multi):`<p style="color:var(--muted)">Tiada invois dalam tempoh ini.</p>`)+
-  `<div class="payfoot"><span>Jumlah ${RM(g.total)} · Komisen ${pct}% = <b>${RM(g.comm20)}</b></span></div>`)+`
+  `<div class="payfoot"><span>${LANG==="en"?"Total":"Jumlah"} ${RM(g.total)} · ${LANG==="en"?"Commission":"Komisen"} ${pct}% = <b>${RM(g.comm20)}</b></span></div>`)+`
   <div class="paygrid"><div class="sheet sal"><h2 class="sec">Gaji</h2>
-   ${line("Gaji Pokok",payIn("drv",k,"basic",n(dv.basic),ed),RM(g.basic),!isS&&g.basic<g.basicSet?`<small style="color:var(--muted)">Komisen ${RM(g.comm20)} kurang daripada gaji pokok, jadi gaji pokok = komisen</small>`:"")}
+   ${line("Gaji Pokok",payIn("drv",k,"basic",n(dv.basic),ed),RM(g.basic),!isS&&g.basic<g.basicSet?`<small style="color:var(--muted)">${LANG==="en"?`Commission ${RM(g.comm20)} is below basic pay, so basic pay = commission`:`Komisen ${RM(g.comm20)} kurang daripada gaji pokok, jadi gaji pokok = komisen`}</small>`:"")}
    ${isS?"":line("Komisen",`<small>${RM(g.comm20)} − gaji pokok</small>`,RM(g.commission))}
    ${line("Elaun Telefon",payIn("drv",k,"phone",n(dv.phone),ed),RM(g.phoneA))}
-   ${line("Elaun Perjalanan",ed?`${payIn("mon",k,"travelDays",n(mo.travelDays),ed,{ph:"hari",w:"70px"})} hari × ${payIn("drv",k,"travelRate",n(dv.travelRate),ed,{w:"80px"})}`:`${n(mo.travelDays)} hari × ${RM(dv.travelRate)}`,RM(g.travel))}
+   ${line("Elaun Perjalanan",ed?`${payIn("mon",k,"travelDays",n(mo.travelDays),ed,{ph:LANG==="en"?"days":"hari",w:"70px"})} ${LANG==="en"?"days":"hari"} × ${payIn("drv",k,"travelRate",n(dv.travelRate),ed,{w:"80px"})}`:`${n(mo.travelDays)} ${LANG==="en"?"days":"hari"} × ${RM(dv.travelRate)}`,RM(g.travel))}
    ${g.claims?line("Tuntutan Kos",`<small>${g.claimList.length} resit diluluskan (${esc([...new Set(g.claimList.map(c=>costCat(c.cat)))].join(", "))})</small>`,RM(g.claims)):""}
    ${line("Bil Klinik",payIn("mon",k,"clinic",n(mo.clinic),ed),RM(g.clinic),payIn("mon",k,"clinicNote",mo.clinicNote,ed,{text:1,ph:"catatan, cth. RM35 (15/8)"}))}
    ${line("Bayaran Pinjaman",payIn("mon",k,"loanPay",n(mo.loanPay),ed),"− "+RM(mo.loanPay))}
@@ -1485,34 +1487,34 @@ const PAY_CSS=`.page.payslip{width:210mm;min-height:297mm;margin:10mm auto;backg
 @media print{.page.payslip{margin:0!important}}`;
 ACT.payslip=d=>{
   const R=payNow(),g=R.list.find(x=>x.key===d.k);if(!g)return;const pct=payPct();const m=S.pay.month;const f=x=>rmFmt.format(n(x));const C=S.company;const isS=g.type==="staff";
-  const br=t=>esc(t||"").replace(/\n/g,"<br>");const logo=C.logo||defLogo();const per=R.per||payPeriod(m);
-  const earn=[["Gaji Pokok",g.basic,""]];
-  if(!isS)earn.push(["Komisen",g.commission,""]);
-  if(g.phoneA)earn.push(["Elaun Telefon",g.phoneA,""]);
-  if(g.travel)earn.push(["Elaun Perjalanan",g.travel,`${n(g.mo.travelDays)} hari × RM ${f(g.dv.travelRate)}`]);
-  if(g.clinic)earn.push(["Tuntutan Bil Klinik",g.clinic,g.mo.clinicNote||""]);
-  if(g.claims)earn.push(["Tuntutan Kos (bayar balik)",g.claims,g.claimList.map(c=>costCat(c.cat)+" "+dmy(c.date)+" RM "+rmFmt.format(n(c.amount))).join("; ")]);
-  const ded=[];if(n(g.mo.loanPay))ded.push(["Bayaran Pinjaman Staf",g.mo.loanPay,""]);if(n(g.mo.deduct))ded.push(["Potongan Lain",g.mo.deduct,g.mo.deductNote||""]);
+  const T=(a,e)=>LANG==="en"?e:a;const br=t=>esc(t||"").replace(/\n/g,"<br>");const logo=C.logo||defLogo();const per=R.per||payPeriod(m);
+  const earn=[[T("Gaji Pokok","Basic Pay"),g.basic,""]];
+  if(!isS)earn.push([T("Komisen","Commission"),g.commission,""]);
+  if(g.phoneA)earn.push([T("Elaun Telefon","Phone Allowance"),g.phoneA,""]);
+  if(g.travel)earn.push([T("Elaun Perjalanan","Travel Allowance"),g.travel,`${n(g.mo.travelDays)} ${T("hari","days")} × RM ${f(g.dv.travelRate)}`]);
+  if(g.clinic)earn.push([T("Tuntutan Bil Klinik","Clinic Bill Claim"),g.clinic,g.mo.clinicNote||""]);
+  if(g.claims)earn.push([T("Tuntutan Kos (bayar balik)","Expense Claims (reimbursed)"),g.claims,g.claimList.map(c=>tr(costCat(c.cat))+" "+dmy(c.date)+" RM "+rmFmt.format(n(c.amount))).join("; ")]);
+  const ded=[];if(n(g.mo.loanPay))ded.push([T("Bayaran Pinjaman Staf","Staff Loan Repayment"),g.mo.loanPay,""]);if(n(g.mo.deduct))ded.push([T("Potongan Lain","Other Deductions"),g.mo.deduct,g.mo.deductNote||""]);
   const gross=earn.reduce((a,x)=>a+n(x[1]),0),dtot=ded.reduce((a,x)=>a+n(x[1]),0);
   const rows=(L,empty)=>(L.length?L:[[empty,0,""]]).map(([l,v,nt])=>`<tr><td>${esc(l)}${nt?`<small>${esc(nt)}</small>`:""}</td><td class="r">${L.length?f(v):"—"}</td></tr>`).join("");
   const plates=g.plates.join(", ");
   const page=`<div class="page payslip">
-  <div class="hd">${logo?`<img src="${esc(logo)}" alt="">`:"<span></span>"}<div class="co"><b>${esc(C.name||S.orgName||"")}${C.regNo?" ("+esc(C.regNo)+")":""}</b><span>${br(C.address)}</span><span class="ct">${[C.phone?"Tel: "+esc(C.phone):"",C.email?"E-mel: "+esc(C.email):""].filter(Boolean).join(" &nbsp;|&nbsp; ")}</span></div></div>
-  <div class="ttl"><h1>SLIP GAJI<small>PAYSLIP</small></h1><div class="per">Bulan Gaji<b>${esc(monthName(m).toUpperCase())}</b></div></div>
-  <div class="emp"><div><span>Nama</span><b>${esc(g.name)}</b></div><div><span>No. K/P</span><b>${esc(g.ic||"—")}</b></div>
-   <div><span>Jawatan</span><b>${esc(isS?(g.position||"Staf"):"Pemandu")}</b></div><div><span>${isS?"Telefon":"No. Lori"}</span><b>${esc(isS?(g.phone||"—"):(plates||"—"))}</b></div>
-   ${isS?"":`<div><span>Tempoh Invois</span><b>${dmy(per.from)} – ${dmy(per.to)}</b></div><div><span>Bil. Invois</span><b>${g.rows.length}</b></div>`}</div>
-  <div class="two"><table class="pt"><thead><tr><th>Pendapatan</th><th class="r">RM</th></tr></thead><tbody>${rows(earn,"—")}<tr class="sum"><td>Jumlah Pendapatan</td><td class="r">${f(gross)}</td></tr></tbody></table>
-   <table class="pt"><thead><tr><th>Potongan</th><th class="r">RM</th></tr></thead><tbody>${rows(ded,"Tiada potongan")}<tr class="sum"><td>Jumlah Potongan</td><td class="r">${f(dtot)}</td></tr></tbody></table></div>
-  <div class="net"><span>Gaji Bersih Dibayar</span><b>RM ${f(g.net)}</b></div>
-  ${!isS&&g.rows.length?`<h3>Butiran Komisen (${pct}%)</h3><table class="lt"><thead><tr><th>Bil</th><th>Tarikh</th><th>No. Invois</th><th>No. DO</th><th>Tapak</th><th>Lori</th><th class="r">Jumlah (RM)</th></tr></thead><tbody>
+  <div class="hd">${logo?`<img src="${esc(logo)}" alt="">`:"<span></span>"}<div class="co"><b>${esc(C.name||S.orgName||"")}${C.regNo?" ("+esc(C.regNo)+")":""}</b><span>${br(C.address)}</span><span class="ct">${[C.phone?"Tel: "+esc(C.phone):"",C.email?T("E-mel: ","Email: ")+esc(C.email):""].filter(Boolean).join(" &nbsp;|&nbsp; ")}</span></div></div>
+  <div class="ttl"><h1>${T("SLIP GAJI","PAYSLIP")}<small>${T("PAYSLIP","SALARY STATEMENT")}</small></h1><div class="per">${T("Bulan Gaji","Pay Month")}<b>${esc(monthName(m).toUpperCase())}</b></div></div>
+  <div class="emp"><div><span>${T("Nama","Name")}</span><b>${esc(g.name)}</b></div><div><span>${T("No. K/P","IC No.")}</span><b>${esc(g.ic||"—")}</b></div>
+   <div><span>${T("Jawatan","Position")}</span><b>${esc(isS?(g.position||T("Staf","Staff")):T("Pemandu","Driver"))}</b></div><div><span>${isS?T("Telefon","Phone"):T("No. Lori","Lorry No.")}</span><b>${esc(isS?(g.phone||"—"):(plates||"—"))}</b></div>
+   ${isS?"":`<div><span>${T("Tempoh Invois","Invoice Period")}</span><b>${dmy(per.from)} – ${dmy(per.to)}</b></div><div><span>${T("Bil. Invois","No. of Invoices")}</span><b>${g.rows.length}</b></div>`}</div>
+  <div class="two"><table class="pt"><thead><tr><th>${T("Pendapatan","Earnings")}</th><th class="r">RM</th></tr></thead><tbody>${rows(earn,"—")}<tr class="sum"><td>${T("Jumlah Pendapatan","Total Earnings")}</td><td class="r">${f(gross)}</td></tr></tbody></table>
+   <table class="pt"><thead><tr><th>${T("Potongan","Deductions")}</th><th class="r">RM</th></tr></thead><tbody>${rows(ded,T("Tiada potongan","No deductions"))}<tr class="sum"><td>${T("Jumlah Potongan","Total Deductions")}</td><td class="r">${f(dtot)}</td></tr></tbody></table></div>
+  <div class="net"><span>${T("Gaji Bersih Dibayar","Net Pay")}</span><b>RM ${f(g.net)}</b></div>
+  ${!isS&&g.rows.length?`<h3>${T("Butiran Komisen","Commission Details")} (${pct}%)</h3><table class="lt"><thead><tr><th>${T("Bil","No")}</th><th>${T("Tarikh","Date")}</th><th>${T("No. Invois","Invoice No.")}</th><th>${T("No. DO","DO No.")}</th><th>${T("Tapak","Site")}</th><th>${T("Lori","Lorry")}</th><th class="r">${T("Jumlah (RM)","Amount (RM)")}</th></tr></thead><tbody>
    ${g.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${dmy(r.date)}</td><td>${esc(r.no)}</td><td>${esc(r.doNo||"—")}</td><td>${esc(r.site)}</td><td>${esc(r.plate||"")}</td><td class="r">${f(r.amount)}</td></tr>`).join("")}
-   <tr class="sum"><td colspan="6" class="r">Jumlah Invois</td><td class="r">${f(g.total)}</td></tr><tr class="sum"><td colspan="6" class="r">Komisen ${pct}%</td><td class="r">${f(g.comm20)}</td></tr></tbody></table>`:""}
-  <div class="bal"><div class="box"><b>Tuntutan Perubatan ${m.slice(0,4)}</b><div class="row"><span>Had setahun</span><span>RM ${f(g.dv.medLimit)}</span></div><div class="row"><span>Telah dituntut</span><span>RM ${f(g.medUsed)}</span></div><div class="row t"><span>Baki</span><span>RM ${f(g.medBal)}</span></div></div>
-   ${n(g.dv.loanTotal)?`<div class="box"><b>Pinjaman Staf</b><div class="row"><span>Jumlah pinjaman</span><span>RM ${f(g.dv.loanTotal)}</span></div><div class="row"><span>Telah dibayar</span><span>RM ${f(n(g.dv.loanTotal)-g.loanBal)}</span></div><div class="row t"><span>Baki</span><span>RM ${f(g.loanBal)}</span></div></div>`:"<div></div>"}</div>
-  <div class="sig"><div><b>Disediakan oleh</b>${esc(C.name||S.orgName||"")}</div><div><b>Diterima oleh</b>${esc(g.name)}</div></div>
-  <div class="foot">Slip gaji ini dijana oleh komputer · ${esc(C.name||S.orgName||"")} · ${esc(monthName(m))}</div></div>`;
-  printHTML(docShell("Slip Gaji "+g.name+" "+m,PAY_CSS,page));
+   <tr class="sum"><td colspan="6" class="r">${T("Jumlah Invois","Invoice Total")}</td><td class="r">${f(g.total)}</td></tr><tr class="sum"><td colspan="6" class="r">${T("Komisen","Commission")} ${pct}%</td><td class="r">${f(g.comm20)}</td></tr></tbody></table>`:""}
+  <div class="bal"><div class="box"><b>${T("Tuntutan Perubatan","Medical Claims")} ${m.slice(0,4)}</b><div class="row"><span>${T("Had setahun","Yearly limit")}</span><span>RM ${f(g.dv.medLimit)}</span></div><div class="row"><span>${T("Telah dituntut","Claimed")}</span><span>RM ${f(g.medUsed)}</span></div><div class="row t"><span>${T("Baki","Balance")}</span><span>RM ${f(g.medBal)}</span></div></div>
+   ${n(g.dv.loanTotal)?`<div class="box"><b>${T("Pinjaman Staf","Staff Loan")}</b><div class="row"><span>${T("Jumlah pinjaman","Loan amount")}</span><span>RM ${f(g.dv.loanTotal)}</span></div><div class="row"><span>${T("Telah dibayar","Repaid")}</span><span>RM ${f(n(g.dv.loanTotal)-g.loanBal)}</span></div><div class="row t"><span>${T("Baki","Balance")}</span><span>RM ${f(g.loanBal)}</span></div></div>`:"<div></div>"}</div>
+  <div class="sig"><div><b>${T("Disediakan oleh","Prepared by")}</b>${esc(C.name||S.orgName||"")}</div><div><b>${T("Diterima oleh","Received by")}</b>${esc(g.name)}</div></div>
+  <div class="foot">${T("Slip gaji ini dijana oleh komputer","This payslip is computer generated")} · ${esc(C.name||S.orgName||"")} · ${esc(monthName(m))}</div></div>`;
+  printHTML(docShell(T("Slip Gaji ","Payslip ")+g.name+" "+m,PAY_CSS,page));
 };
 
 
@@ -2282,7 +2284,7 @@ function stmtCard(){const M=S.stm,asAt=M.asAt||todayISO(),open=stmOpen(asAt);
    <p style="color:var(--muted);margin:0 0 12px">Penyata "Payment Outstanding" untuk dihantar kepada pelanggan: senarai invois yang belum dibayar mengikut pelanggan, dengan logo syarikat.</p>
    <div class="paybar" style="padding:0;border:0;box-shadow:none;margin:0 0 14px"><div class="fld"><label for="s-cust">Pelanggan</label><select id="s-cust" data-stm="cust"><option value="">Semua pelanggan (${cs.length})</option>${cs.map(c=>`<option value="${esc(c.id)}" ${M.cust===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
    <div class="fld"><label for="s-asat">Sehingga tarikh</label><input id="s-asat" type="date" data-stm="asAt" value="${esc(asAt)}"></div></div>
-   <p style="margin:0 0 12px"><b>${open.filter(v=>!M.cust||stmCid(v)===M.cust).length}</b> invois · Baki <b>RM ${rmFmt.format(tot)}</b></p>
+   <p style="margin:0 0 12px"><b>${open.filter(v=>!M.cust||stmCid(v)===M.cust).length}</b> ${LANG==="en"?"invoices · Balance":"invois · Baki"} <b>RM ${rmFmt.format(tot)}</b></p>
    <button class="btn pri" data-act="stmmake" ${open.length?"":"disabled"}>Jana Penyata / Simpan PDF</button></div>`}
 ACT.stmmake=()=>{const asAt=S.stm.asAt||todayISO(),html=buildStmt(S.stm.cust,asAt);if(html&&((typeof isStandalone==="function"&&isStandalone())||window.innerWidth<820)){docView(html,{w:1140,pdf:{landscape:true,name:"Payment-Outstanding-"+(S.stm.cust?stmCName(S.stm.cust).replace(/[^A-Za-z0-9]+/g,"-")+"-":"")+asAt+".pdf"}});return}if(html)printHTML(html);else toast("Tiada invois belum dibayar.")};
 function buildStmt(cust,asAt){
@@ -3088,7 +3090,7 @@ body{font-family:Roboto,Arial,Helvetica,sans-serif;color:#1d1d1f;font-size:11.5p
 .dopage table.it td,.dopage table.dl td:last-child,.dopage .rt td:last-child,.dopage .sig .kv span:last-child{text-transform:uppercase}`;
 function docShell(title,css,pages){return `<!doctype html><html lang="en" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=830"><script>(function(){var MM=96/25.4,PRINT_W=196,PRINT_H=232,MAXZ=0.93;function pages(){return Array.prototype.slice.call(document.querySelectorAll(".page"))}function fit(){if(document.documentElement.classList.contains("printing"))return;var ps=pages();if(!ps.length)return;ps.forEach(function(p){p.style.zoom="";p.style.margin=""});var w=document.documentElement.clientWidth,s=Math.min(1,(w-12)/ps[0].offsetWidth);if(s<1)ps.forEach(function(p){p.style.zoom=s;p.style.margin="6px auto"})}function prep(){var r=document.documentElement;r.classList.add("printing");pages().forEach(function(p){p.style.zoom="";p.style.margin="";var h=p.scrollHeight;var z=Math.min(MAXZ,(PRINT_H*MM)/h);p.style.zoom=String(Math.max(0.5,z))})}function done(){document.documentElement.classList.remove("printing");pages().forEach(function(p){p.style.zoom=""});fit()}window.aqsPrint=function(){prep();setTimeout(function(){window.print()},60)};addEventListener("beforeprint",prep);addEventListener("afterprint",done);if(window.matchMedia){var mq=matchMedia("print");var h=function(e){e.matches?prep():done()};mq.addEventListener?mq.addEventListener("change",h):mq.addListener&&mq.addListener(h)}addEventListener("resize",fit);addEventListener("load",fit);document.addEventListener("DOMContentLoaded",fit);setTimeout(fit,300);setTimeout(fit,1000);})()<\/script><title>${esc(title)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap">
-<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{-webkit-text-size-adjust:100%}.tb{position:sticky;top:0;z-index:5;text-align:center;padding:8px;background:#e9ebee}.tb button{font:inherit;font-family:Arial,sans-serif;font-size:15px;padding:10px 18px;border-radius:6px;border:0;background:#1d5a6e;color:#fff;font-weight:600;cursor:pointer}${css}@media print{.tb{display:none!important}}html.printing .tb{display:none!important}@media (pointer:coarse){.tb{padding:16px}.tb button{font-size:30px;padding:18px 40px;border-radius:12px}}.page+.page{margin-top:10mm}html.printing .page{width:196mm!important;min-height:0!important;height:auto!important;margin:0 auto!important}html.printing .page.invpage .foot,html.printing .page.invnavy .foot{position:static!important;margin-top:14mm}html.printing .page.invpage{padding-bottom:0!important}@media print{html,body{height:auto!important;background:#fff!important}.page{width:196mm!important;min-height:0!important;height:auto!important;margin:0 auto!important;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;overflow:hidden}.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.page.invpage .foot,.page.invnavy .foot{position:static!important;margin-top:14mm}.page.invpage,.page.invnavy{padding-bottom:0!important}}</style></head><body><div class="tb"><button type="button" onclick="window.aqsPrint?aqsPrint():print()">Cetak / Simpan PDF</button></div>${pages}</body></html>`}
+<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{-webkit-text-size-adjust:100%}.tb{position:sticky;top:0;z-index:5;text-align:center;padding:8px;background:#e9ebee}.tb button{font:inherit;font-family:Arial,sans-serif;font-size:15px;padding:10px 18px;border-radius:6px;border:0;background:#1d5a6e;color:#fff;font-weight:600;cursor:pointer}${css}@media print{.tb{display:none!important}}html.printing .tb{display:none!important}@media (pointer:coarse){.tb{padding:16px}.tb button{font-size:30px;padding:18px 40px;border-radius:12px}}.page+.page{margin-top:10mm}html.printing .page{width:196mm!important;min-height:0!important;height:auto!important;margin:0 auto!important}html.printing .page.invpage .foot,html.printing .page.invnavy .foot{position:static!important;margin-top:14mm}html.printing .page.invpage{padding-bottom:0!important}@media print{html,body{height:auto!important;background:#fff!important}.page{width:196mm!important;min-height:0!important;height:auto!important;margin:0 auto!important;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;overflow:hidden}.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.page.invpage .foot,.page.invnavy .foot{position:static!important;margin-top:14mm}.page.invpage,.page.invnavy{padding-bottom:0!important}}</style></head><body><div class="tb"><button type="button" onclick="window.aqsPrint?aqsPrint():print()">${LANG==="en"?"Print / Save PDF":"Cetak / Simpan PDF"}</button></div>${pages}</body></html>`}
 function invoicePageNavy(v){
   const C=S.company,cu=byId("customers",v.customerId)||{},c=invCalc(v);
   const money=x=>"RM"+rmFmt.format(n(x));const br=t=>esc(t||"").replace(/\n/g,"<br>");
