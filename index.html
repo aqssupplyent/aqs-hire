@@ -128,6 +128,10 @@ tfoot td{font-weight:600;background:var(--sunk)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pie-1:#338ced;--pie-2:#e76624;--pie-3:#00a888;--pie-4:#d28e05;--pie-5:#e24d8b;--pie-6:#0aac23;--pie-o:#7d838a}}
 :root[data-theme="dark"]{--pie-1:#338ced;--pie-2:#e76624;--pie-3:#00a888;--pie-4:#d28e05;--pie-5:#e24d8b;--pie-6:#0aac23;--pie-o:#7d838a}
 @media (min-width:721px){.dotbl{table-layout:fixed}.dotbl td:not(.r){overflow:hidden;text-overflow:ellipsis}.dotbl td.r{white-space:normal}}
+.vpbox{margin-bottom:16px}.vpchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.vpchip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;cursor:pointer;color:inherit;font:inherit;min-width:130px;text-align:left}
+.vpchip b{font-family:var(--f-display);font-size:20px}.vpchip span{font-size:13px}.vpchip small{font-size:12px;color:var(--muted)}.vpchip.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}.vpchip.bad b{color:var(--bad)}
+.vpsel{max-width:240px;margin-left:auto}
 .dsec{margin-bottom:18px}.dsub{font-family:var(--f-body,inherit);font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}
 .dacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .dact{display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--r);padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
@@ -582,6 +586,9 @@ Object.assign(EN,{"Kos Kenderaan Bulan Ini": "Vehicle Costs This Month", "Kos Ik
 Object.assign(EN,{"Kos am syarikat": "General company cost", "bukan untuk lori tertentu": "not for a specific lorry", "Sub / Vendor": "Sub / Vendor"});
 Object.assign(EN,{"Hantar Butiran ke Pelanggan": "Send Details to Customer", "Semak dan ubah mesej jika perlu. Nama vendor tidak dimasukkan, hanya no. plat, nama pemandu dan no. telefon.": "Check and edit the message if needed. The vendor name is not included, only the plate number, driver name and phone number.", "No. WhatsApp penerima": "Recipient WhatsApp number", "0123456789 (kosongkan untuk pilih dalam WhatsApp)": "0123456789 (leave blank to choose in WhatsApp)", "Mesej": "Message", "Salin Mesej": "Copy Message", "Mesej disalin.": "Message copied."});
 Object.assign(EN,{"📍 GPS Lori": "📍 Lorry GPS", "Pautan Web GPS": "GPS Web Link"});
+Object.assign(EN,{"Bayaran Vendor / Sub": "Vendor / Sub Payments", "Semua vendor": "All vendors", "Belum dibayar": "Unpaid", "Lewat tempoh": "Overdue", "Sudah dibayar": "Paid", "Job belum ada invois vendor": "Jobs without vendor invoice", "Semua invois": "All invoices", "Tiada job vendor tanpa invois.": "No vendor jobs without an invoice.", "Tiada invois dalam senarai ini.": "No invoices in this list.", "Lori Sewa": "Rented Lorry", "+ Invois Sub": "+ Sub Invoice"});
+EN_RX.push([/^(\d+) invois · (RM .+)$/,"$1 invoice(s) · $2"]);
+Object.assign(EN,{"invois vendor lewat tempoh bayar": "vendor invoices overdue for payment", "invois vendor belum dibayar": "vendor invoices unpaid"});
 const NAV_EN={utama:"Dashboard",kerja:"Work Records",do:"Delivery Orders",invois:"Invoices",pelanggan:"Customers",aset:"Assets & Drivers",kos:"Costs",gaji:"Payroll",laporan:"Reports",syarikat:"Settings",tugasan:"My Tasks"};
 const navLabel=(k,t)=>LANG==="en"?(NAV_EN[k]||t):t;
 function tr(v){
@@ -796,7 +803,8 @@ function dashExtra(today,over,toInvoice,da){
   let claims=[];try{claims=S.cost&&S.cost.rows?pendingClaims():[]}catch(e){}
   const A=[[toInvoice.length,"🧾","job selesai belum diinvois","kerja","done"],[noDrv.length,"👷","job belum ada pemandu","kerja","confirmed"],[doPend.length,"✍️","job berjalan, DO belum lengkap","kerja","ongoing"],
     [reqs.length,"🆕","job request baharu dari pemandu","kerja","draft"],[drafts.length,"📝","invois draf belum disahkan","invois","draft"],[over.length,"⏰","invois lewat tempoh","invois","overdue"],
-    [da.length,"📄","dokumen kenderaan hampir / sudah tamat","aset",""],[claims.length,"💳","tuntutan menunggu kelulusan","kos",""]].filter(x=>x[0]>0);
+    [da.length,"📄","dokumen kenderaan hampir / sudah tamat","aset",""],[claims.length,"💳","tuntutan menunggu kelulusan","kos",""],
+    ...(S.cost&&S.cost.rows&&!S.isStaff?(()=>{const V=vpData();return[[V.od.length,"🏷️","invois vendor lewat tempoh bayar","kos","vp:overdue"],[V.un.length-V.od.length,"🏷️","invois vendor belum dibayar","kos","vp:unpaid"]]})():[])].filter(x=>x[0]>0);
   let h=`<section class="dsec"><h2 class="sec">Perlu Tindakan</h2>${A.length?`<div class="dacts">${A.map(([c,ic,t,v,k])=>`<button class="dact" data-act="kpi" data-v="${v}" data-k="${k||"all"}"><b>${c}</b><i aria-hidden="true" style="font-style:normal">${ic}</i><span>${t}</span></button>`).join("")}</div>`:`<div class="dok">✅ Tiada tindakan tertunggak. Semua kerja terkini.</div>`}</section>`;
   /* jadual hari ini & esok */
   const on=(j,d)=>{const st=String(j.startDate||""),en=String(j.endDate||"")||st;return st&&st<=d&&en>=d};
@@ -1246,6 +1254,7 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.stm){const k=t.dataset.stm;if(k==="asAt"){if(!/^\d{4}-\d{2}-\d{2}$/.test(t.value))return;S.stm.asAt=t.value}else S.stm.cust=t.value;render();return}
   if(t.dataset.rep){if(t.dataset.rep==="month"){if(/^\d{4}-\d{2}$/.test(t.value)&&+t.value.slice(0,4)>=1990)S.rep.month=t.value}else S.rep.scope=t.value;return}
+  if(t.dataset.vpv!==undefined){S.vpv=t.value;render();return}
   if(t.dataset.cost==="month"){if(/^\d{4}-\d{2}$/.test(t.value)&&+t.value.slice(0,4)>=1990&&+t.value.slice(0,4)<=2100){S.cost.month=t.value;render()}return}
   if(t.dataset.pay){const k=t.dataset.pay;
     if(k==="month"){if(/^\d{4}-\d{2}$/.test(t.value)&&+t.value.slice(0,4)>=1990&&+t.value.slice(0,4)<=2100){S.pay.month=t.value;S.pay.open="";render()}return}
@@ -1574,7 +1583,7 @@ ACT.nav2=d=>{if(guardDirty())return;S.jobFilter=null;go(d.v)};
 ACT.crumb=d=>{if(guardDirty())return;go(d.v)};
 ACT.open=d=>{if(guardDirty())return;go(d.v,d.id)};
 ACT.flt=d=>{S.flt[d.view]=d.k;render()};
-ACT.kpi=d=>{S.jobFilter=null;S.flt[d.v]=d.k;go(d.v)};
+ACT.kpi=d=>{if(String(d.k||"").startsWith("vp:")){S.vpf=d.k.slice(3);S.vpv="";go("kos");return}S.jobFilter=null;S.flt[d.v]=d.k;go(d.v)};
 ACT.clearjf=()=>{S.jobFilter=null;render()};
 ACT.jobinvs=()=>{if(guardDirty())return;S.jobFilter=form.id;S.flt.invois="all";go("invois")};
 ACT.new=d=>{if(guardDirty())return;if(!S.canWrite){toast("Anda hanya boleh melihat.");return}const v={job:"kerja",invoice:"invois",customer:"pelanggan",asset:"aset"}[d.k];go(v,"new")};
@@ -2005,7 +2014,7 @@ VIEWS.kos=()=>{
   const C=S.cost;if(!C.loading&&(!C.rows||Date.now()-C.at>60000)&&!C.err)loadCosts().then(render);
   const ed=S.canWrite&&!C.err;
   const cp=crumb([["Kos"]])+`<div class="acts">${ed?`<button class="btn pri" data-act="costnew">+ Tambah Kos</button>`:""}<button class="btn" data-act="costreload">↻ Muat Semula</button>${C.rows&&C.rows.length?`<button class="btn" data-act="costcsv">Eksport CSV</button>`:""}</div>`;
-  let main=(C.rows?claimsBox()+vbillDueBox():"")+`<div class="sheet paybar"><div class="fld"><label for="c-month">Bulan</label><input id="c-month" type="month" data-cost="month" value="${esc(C.month)}"></div></div>`;
+  let main=(C.rows?claimsBox()+vendorPayBox():"")+`<div class="sheet paybar"><div class="fld"><label for="c-month">Bulan</label><input id="c-month" type="month" data-cost="month" value="${esc(C.month)}"></div></div>`;
   if(C.err)return{cp,main:main+emptyBox("Tidak Dapat Dimuatkan",C.err,`<button class="btn pri" data-act="costreload">Cuba Lagi</button>`)};
   if(!C.rows)return{cp,main:main+`<div class="empty"><p>Memuatkan kos…</p></div>`};
   const m=C.month,plates=costPlates(),showP=!S.isStaff,rev=showP?vehRevenue(m):{};
@@ -2087,6 +2096,28 @@ function vbillBox(F){const d=F.data;if((d.fleet!=="vendor"&&!hasVLine(d))||!F.id
   return `<section class="vbill"><div class="sheet-head"><h3 class="sec" style="margin:0">Invois dari Sub / Vendor</h3>${S.canWrite&&C.rows?`<button class="btn sm pri" data-act="vbillnew" data-id="${esc(F.id)}">+ Muat Naik Invois Sub</button>`:""}</div>
    ${C.err?`<p class="donote">${esc(C.err)}</p>`:!C.rows?`<p class="donote">Memuatkan…</p>`:B.length?vbillRows(B,false):`<p class="donote">Belum ada invois dari ${esc(d.vendorName||"vendor")}. Muat naik invois (gambar atau PDF) yang vendor hantar supaya bayaran kepada mereka dapat dijejak.</p>`}
    ${B.length?`<div class="vbsum">${unpaid>0?`<span>Perlu dibayar: <b>${RM(unpaid)}</b></span>`:`<span style="color:#2f855a">Semua invois sub sudah dibayar</span>`}${!S.isStaff?`<span>Invois pelanggan job ini ${RM(sales)} − Kos sub job ini ${RM(cost)} = <b style="color:${sales-cost<0?"var(--bad)":"#2f855a"}">Untung ${RM(sales-cost)}</b></span>`:""}</div>`:""}</section>`}
+/* jejak bayaran vendor / sub: belum dibayar, lewat, dibayar, job vendor tanpa invois */
+const jobVName=j=>String(j.vendorName||((j.lines||[]).find(l=>isVLine(l)&&l.vName)||{}).vName||"").trim();
+function vpData(){const today=todayISO(),B=(S.cost.rows||[]).filter(isVBill);
+  const un=B.filter(c=>(c.pay||{}).status!=="paid"),od=un.filter(c=>c.dueDate&&c.dueDate<today),pd=B.filter(c=>(c.pay||{}).status==="paid");
+  const billed=new Set();B.forEach(c=>vbillJobs(c).forEach(id=>billed.add(id)));
+  const ni=S.jobs.filter(j=>(j.status==="ongoing"||j.status==="done")&&(j.fleet==="vendor"||hasVLine(j))&&!billed.has(j.id)).sort((a,b)=>String(b.startDate||"").localeCompare(String(a.startDate||"")));
+  return{B,un,od,pd,ni}}
+function vendorPayBox(){const V=vpData(),f=S.vpf||"unpaid",vn=S.vpv||"";
+  if(!V.B.length&&!V.ni.length)return"";
+  const names=[...new Set(V.B.map(c=>String(c.vendorName||"").trim()).concat(V.ni.map(jobVName)).filter(Boolean))].sort();
+  const okV=x=>!vn||String(x||"").trim().toUpperCase()===vn.toUpperCase();
+  const sum=L=>RM(L.reduce((a,c)=>a+n(c.amount),0));
+  const chip=(k,t,c,amt,cls)=>`<button class="vpchip${f===k?" on":""}${cls?" "+cls:""}" data-act="vpf" data-k="${k}"><b>${c}</b><span>${t}</span>${amt?`<small>${amt}</small>`:""}</button>`;
+  const fl=L=>L.filter(c=>okV(c.vendorName));
+  let body="";
+  if(f==="noinv"){const L=V.ni.filter(j=>okV(jobVName(j)));
+    body=L.length?`<div class="tbl-wrap"><table><thead><tr><th>Tarikh</th><th>No. Job</th><th>Vendor</th><th>Pelanggan</th><th>Lori Sewa</th><th>Status</th><th></th></tr></thead><tbody>${L.slice(0,60).map(j=>`<tr class="click" data-act="open" data-v="kerja" data-id="${j.id}"><td class="num">${dmy(j.startDate)}</td><td class="mono">${esc(j.no||"")}</td><td>${esc(jobVName(j)||"—")}</td><td>${esc(jobCust(j))}</td><td class="mono"><small>${esc((j.lines||[]).filter(l=>isVLine(l)&&l.vPlate).map(l=>normPlate(l.vPlate)).join(", ")||j.vendorPlate||"—")}</small></td><td>${pill(JOB_ST[j.status])}</td><td class="r"><button class="btn sm pri" data-act="vbillnew" data-id="${j.id}">+ Invois Sub</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="hint">Tiada job vendor tanpa invois.</p>`}
+  else{const L=fl(f==="overdue"?V.od:f==="paid"?V.pd:f==="all"?V.B:V.un).slice().sort((a,b)=>f==="paid"?String((b.pay||{}).date||"").localeCompare(String((a.pay||{}).date||"")):String(a.dueDate||a.date||"").localeCompare(String(b.dueDate||b.date||"")));
+    body=L.length?`<div style="margin:0 0 6px;color:var(--muted);font-size:13px">${L.length} invois · ${sum(L)}</div>`+vbillRows(L.slice(0,100),true):`<p class="hint">Tiada invois dalam senarai ini.</p>`}
+  return `<section class="sheet vpbox"><div class="sheet-head" style="align-items:center"><h2 class="sec" style="margin:0">Bayaran Vendor / Sub</h2>${names.length>1?`<select class="vpsel" data-vpv aria-label="Vendor"><option value="">Semua vendor</option>${names.map(x=>`<option ${x.toUpperCase()===vn.toUpperCase()?"selected":""}>${esc(x)}</option>`).join("")}</select>`:""}</div>
+   <div class="vpchips">${chip("unpaid","Belum dibayar",fl(V.un).length,sum(fl(V.un)))}${chip("overdue","Lewat tempoh",fl(V.od).length,sum(fl(V.od)),fl(V.od).length?"bad":"")}${chip("paid","Sudah dibayar",fl(V.pd).length,sum(fl(V.pd)))}${chip("noinv","Job belum ada invois vendor",V.ni.filter(j=>okV(jobVName(j))).length,"")}${chip("all","Semua invois",fl(V.B).length,"")}</div>${body}</section>`}
+ACT.vpf=d=>{S.vpf=d.k;render()};
 function vbillDueBox(){const L=(S.cost.rows||[]).filter(c=>isVBill(c)&&(c.pay||{}).status!=="paid").sort((a,b)=>(a.dueDate||a.date||"").localeCompare(b.dueDate||b.date||""));if(!L.length)return"";
   return `<div class="reqbox"><b>${L.length} invois sub / vendor belum dibayar · ${RM(L.reduce((a,c)=>a+n(c.amount),0))}</b><div style="margin-top:8px">${vbillRows(L,true)}</div></div>`}
 function vbillModal(c,jobId){const isNew=!c;const j=byId("jobs",jobId)||{};
